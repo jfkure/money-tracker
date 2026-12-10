@@ -577,6 +577,12 @@ const STARTERS=['Checking','Savings','Emergency fund','Credit card','Cash','Inve
 // settings: {accounts:[name], goal:{account,amount}|null, calFilter:[name]|null, demo:bool}
 // entries: {[date]: {date, savedAt, balances:{name:amount}}}
 let S={accounts:[],goal:null,calFilter:null,demo:false},E={};
+// change stamps never go below a stamp already seen from any device, so an edit made after syncing beats what it replaced even if the clocks differ
+let HLC=0;function nowT(){HLC=Math.max(Date.now(),HLC+1);return HLC;}
+function seeStamps(s,e){let m=HLC;const v=x=>{x=+x||0;if(x>m)m=x;};s=s||{};
+  for(const k of['_ks','_ac','_tomb','_del'])for(const x of Object.values(s[k]||{}))v(x);v(s._uit);v(s._gen&&s._gen.at);
+  for(const k of['bills','paychecks','payPlans','payGroups','debts','jobs','scores'])if(Array.isArray(s[k]))for(const x of s[k])v(x&&x._t);
+  for(const x of Object.values(e||{}))v(x&&x.savedAt);HLC=Math.min(m,Date.now()+400*864e5);}
 
 /* ---------- storage: device (app/PWA) or the viewer's private space (claude.ai page) ---------- */
 const KEY='moneytracker.v1';
@@ -653,7 +659,8 @@ $('demoClear').onclick=async()=>{const old=E;S={accounts:[],goal:null,calFilter:
 /* ---------- entry form ---------- */
 var drReady=false;let ref={};const form=$('tkForm');
 const fid=i=>'tk_'+i;
-function buildForm(vals){ref={...(vals||{})};
+let formBase={date:'',at:0};
+function buildForm(vals){ref={...(vals||{})};{const d=$('tkDate').value;formBase={date:d,at:(E[d]&&E[d].savedAt)||0};}
   form.innerHTML=S.accounts.map((a,i)=>`<div class="f"><label for="${fid(i)}">${esc(a)}</label><div class="in"><span>$</span><input id="${fid(i)}" type="text" inputmode="decimal" enterkeyhint="${i<S.accounts.length-1?'next':'done'}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-i="${i}" value="${ref[a]!=null?(+ref[a]).toFixed(2):''}" placeholder="0.00"></div><div class="dif"></div></div>`).join('');
   delete form.dataset.touched;sumForm();if(drReady){delete DR.entry;drSave();}}
 function readForm(){const b={};form.querySelectorAll('input').forEach(i=>{const v=num(i.value);if(v!=null)b[S.accounts[+i.dataset.i]]=v;});return b;}
@@ -680,9 +687,9 @@ function fillForDate(){const date=$('tkDate').value||todayKey(),s=list();
   m.className='msg';m.textContent=same?`Loaded your ${fmtDate(date)} entry. Saving replaces it.`:before?`Started from ${fmtDate(before.date)}, the last entry before ${fmtDate(date)}.`:s.length?`No entries before ${fmtDate(date)}, so the form is blank.`:'';}
 $('tkFill').onclick=fillForDate;
 $('tkDate').addEventListener('change',()=>{if(!form.dataset.touched)fillForDate();});
-let blankOk='',oldOk='';
+let blankOk='',oldOk='',devOk='';
 function tkAsk(){$('tkSave').textContent='Save anyway';$('tkSave').classList.add('ask');$('tkMsg').scrollIntoView({behavior:'smooth',block:'center'});}
-function tkUnask(){blankOk='';oldOk='';$('tkSave').textContent='Save balances';$('tkSave').classList.remove('ask');}
+function tkUnask(){blankOk='';oldOk='';devOk='';$('tkSave').textContent='Save balances';$('tkSave').classList.remove('ask');}
 function toast(t){let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';e.setAttribute('role','status');document.body.appendChild(e);}
   e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600);}
 form.addEventListener('input',()=>{if(blankOk||oldOk)tkUnask();});$('tkDate').addEventListener('change',tkUnask);
@@ -696,8 +703,15 @@ $('tkSave').onclick=async()=>{if(upd){clearTimeout(upd);flush();}const b=readFor
   const tk=todayKey();if(E[date]&&date<tk&&oldOk!==date){oldOk=date;m.textContent=`That would replace your ${fmtDate(date)} entry, but today is ${fmtDate(tk)}. Tap Save anyway to replace ${fmtDate(date)}, or change the date first.`;m.className='msg err';tkAsk();return;}
   oldOk='';
   if(!Object.keys(b).length){m.textContent='Enter at least one balance first.';m.className='msg err';return;}
+  if(SY.on&&syncable()&&devOk!==date){$('tkSave').disabled=true;m.textContent='Checking Google Drive…';m.className='msg';
+    try{await Promise.race([(async()=>{for(let n=0;syBusy&&n<40;n++)await new Promise(r=>setTimeout(r,150));await syncNow(false);})(),new Promise(r=>setTimeout(r,8000))]);}catch(e){}
+    $('tkSave').disabled=false;m.textContent='';
+    const o=E[date];if(o&&o.dev&&o.dev!==DEV&&!(formBase.date===date&&formBase.at===o.savedAt)){devOk=date;const ot=Object.values(o.balances||{}).reduce((x,y)=>x+(+y||0),0),mt=Object.values(b).reduce((x,y)=>x+(+y||0),0);
+      m.textContent=`Your other device saved ${fmtDate(date)} at ${new Date(o.savedAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})} (total ${f(ot)}). Tap Save anyway to replace it with what's on screen (total ${f(mt)}), or tap Reset to see theirs.`;m.className='msg err';tkAsk();return;}}
+  devOk='';
+  if(!Object.keys(b).length){m.textContent='Enter at least one balance first.';m.className='msg err';return;}
   if(!date){m.textContent='Pick a date first.';m.className='msg err';return;}
-  const e={date,savedAt:Date.now(),balances:b},had=!!E[date];E[date]=e;
+  const e={date,savedAt:nowT(),balances:b,dev:DEV},had=!!E[date];E[date]=e;
   $('tkSave').disabled=true;m.textContent='Saving…';m.className='msg';
   tkUnask();try{await store.putEntry(e);m.textContent=(had?'Updated ':'Saved ')+fmtDate(date)+'.';m.className='msg ok';toast('✓ '+(had?'Updated ':'Saved ')+fmtDate(date));}
   catch(err){m.textContent='Couldn\'t save on this device. Your numbers are still on screen, so try again.';m.className='msg err';}
@@ -1093,6 +1107,8 @@ $('bkSave').onclick=async()=>{const t=backupText(),name=`money-tracker-backup-${
     if(window.claude&&window.claude.use){const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:t});bkMsg('Backup saved.','ok');return;}}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();bkMsg('Backup saved to your downloads.','ok');
   }catch(e){bkMsg('Couldn\'t save the file'+(e&&e.message?': '+e.message:'')+'. Use Copy backup text instead.','err');}};
+// with sync on, Erase and Restore start a new generation so other devices replace their copy too; with sync off they keep the old one
+function newGen(g0){return SY.on?{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),at:nowT()}:g0;}
 let bkPending=null;
 $('bkNo').onclick=()=>{bkPending=null;$('bkAsk').hidden=true;bkMsg('Restore cancelled. Nothing changed.');};
 $('bkYes').onclick=()=>{const t=bkPending;bkPending=null;$('bkAsk').hidden=true;if(t)restoreFrom(t,true);};
@@ -1101,14 +1117,15 @@ async function restoreFrom(text,ok){let d;try{d=JSON.parse(text);}catch(e){bkMsg
   if(!d||!d.settings||!Array.isArray(d.settings.accounts)||!ents){bkMsg('That doesn\'t look like a Money Tracker backup.','err');return;}
   if(!ok&&S.accounts.length&&!S.demo){const ds=ents.map(e=>e&&e.date).filter(Boolean).sort(),cur=list();bkPending=text;$('bkAsk').hidden=false;
     bkMsg(`This backup has ${d.settings.accounts.length} accounts and ${ents.length} entries${ds.length?` (${fmtDate(ds[0])} to ${fmtDate(ds.at(-1))})`:''}. Restoring replaces everything here now: your ${S.accounts.length} accounts, ${cur.length} entries${cur.length?` (latest ${fmtDate(cur.at(-1).date)})`:''}, bills, debts, scores, jobs and paycheck plans. Save a backup first if you might want them.`,'err');$('bkAsk').scrollIntoView({behavior:'smooth',block:'center'});return;}
-  const old=E;S={accounts:d.settings.accounts.map(String).slice(0,60),goal:d.settings.goal||null,calFilter:Array.isArray(d.settings.calFilter)?d.settings.calFilter.map(String):null,homeFilter:Array.isArray(d.settings.homeFilter)?d.settings.homeFilter.map(String):null,totFilter:Array.isArray(d.settings.totFilter)?d.settings.totFilter.map(String):null,pieFilter:Array.isArray(d.settings.pieFilter)?d.settings.pieFilter.map(String):null,latestFilter:Array.isArray(d.settings.latestFilter)?d.settings.latestFilter.map(String):(d.settings.latestFilter===null?null:undefined),showBills:d.settings.showBills!==false,scores:(Array.isArray(d.settings.scores)?d.settings.scores:[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&+x.score>=300&&+x.score<=900).map(x=>({id:String(x.id||('s'+Math.random().toString(36).slice(2,9))),date:x.date,bureau:BUR.includes(x.bureau)?x.bureau:'Other',score:Math.round(+x.score),model:String(x.model||'').slice(0,40),savedAt:+x.savedAt||0})),debts:(Array.isArray(d.settings.debts)?d.settings.debts:[]).filter(x=>x&&x.name).map(x=>({id:String(x.id||('d'+Math.random().toString(36).slice(2,9))),name:String(x.name).slice(0,40),status:STN[x.status]?x.status:'current',statusDate:/^\d{4}-\d{2}-\d{2}$/.test(x.statusDate)?x.statusDate:null,creditor:String(x.creditor||'').slice(0,40),collector:String(x.collector||'').slice(0,60),history:(Array.isArray(x.history)?x.history:[]).filter(h=>h&&/^\d{4}-\d{2}-\d{2}$/.test(h.date)&&isFinite(+h.balance)).map(h=>({date:h.date,balance:Math.abs(+h.balance)}))})),bills:(Array.isArray(d.settings.bills)?d.settings.bills:[]).filter(b=>b&&b.name&&/^\d{4}-\d{2}-\d{2}$/.test(b.start)&&isFinite(+b.amount)).map(b=>({id:String(b.id||('b'+Math.random().toString(36).slice(2,9))),name:String(b.name).slice(0,40),amount:Math.abs(+b.amount),type:b.type==='income'?'income':'bill',freq:FREQ[b.freq]?b.freq:'monthly',start:b.start,end:/^\d{4}-\d{2}-\d{2}$/.test(b.end)?b.end:null,account:String(b.account||''),paused:!!b.paused,debtId:b.debtId?String(b.debtId):null})),jobs:(Array.isArray(d.settings.jobs)?d.settings.jobs:[]).filter(x=>x&&x.employer).map(x=>({id:String(x.id||('j'+Math.random().toString(36).slice(2,9))),employer:String(x.employer).slice(0,50),title:String(x.title||'').slice(0,50),start:/^\d{4}-\d{2}-\d{2}$/.test(x.start)?x.start:null,end:/^\d{4}-\d{2}-\d{2}$/.test(x.end)?x.end:null,pay:(Array.isArray(x.pay)?x.pay:[]).filter(p=>p&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&+p.amount>0).map(p=>({date:p.date,amount:+p.amount,per:p.per==='hour'?'hour':'year',hours:p.per==='hour'?(+p.hours>0?+p.hours:40):null}))})),paychecks:(Array.isArray(d.settings.paychecks)?d.settings.paychecks:[]).filter(c=>c&&c.id&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)).map(c=>({id:String(c.id),date:c.date,amount:Math.abs(+c.amount||0),name:String(c.name||'Paycheck').slice(0,40),src:c.src?String(c.src):null,alloc:Object.fromEntries(Object.entries(c.alloc||{}).filter(([k,v])=>isFinite(+v)&&+v>0).map(([k,v])=>[String(k),Math.abs(+v)])),sent:(Array.isArray(c.sent)?c.sent:[]).map(String)})),payGroups:(Array.isArray(d.settings.payGroups)?d.settings.payGroups:[]).filter(g=>g&&g.name&&Array.isArray(g.accounts)).map(g=>({id:String(g.id||('pg'+Math.random().toString(36).slice(2,8))),name:String(g.name).slice(0,40),accounts:g.accounts.map(String)})),payPlans:(Array.isArray(d.settings.payPlans)?d.settings.payPlans:[]).filter(p=>p&&p.name).map(p=>({id:String(p.id||('pp'+Math.random().toString(36).slice(2,8))),name:String(p.name).slice(0,40),billId:p.billId?String(p.billId):null,alloc:Object.fromEntries(Object.entries(p.alloc||{}).filter(([k,v])=>isFinite(+v)&&+v>0).map(([k,v])=>[String(k),Math.abs(+v)]))})),report:d.settings.report&&d.settings.report.sec&&typeof d.settings.report.sec==='object'?{sec:Object.fromEntries(Object.entries(d.settings.report.sec).filter(([k])=>REPSEC.some(x=>x[0]===k)).map(([k,v])=>[k,!!v]))}:null,demo:false};E={};
+  const old=E,g0=S._gen;S={accounts:d.settings.accounts.map(String).slice(0,60),goal:d.settings.goal||null,calFilter:Array.isArray(d.settings.calFilter)?d.settings.calFilter.map(String):null,homeFilter:Array.isArray(d.settings.homeFilter)?d.settings.homeFilter.map(String):null,totFilter:Array.isArray(d.settings.totFilter)?d.settings.totFilter.map(String):null,pieFilter:Array.isArray(d.settings.pieFilter)?d.settings.pieFilter.map(String):null,latestFilter:Array.isArray(d.settings.latestFilter)?d.settings.latestFilter.map(String):(d.settings.latestFilter===null?null:undefined),showBills:d.settings.showBills!==false,scores:(Array.isArray(d.settings.scores)?d.settings.scores:[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&+x.score>=300&&+x.score<=900).map(x=>({id:String(x.id||('s'+Math.random().toString(36).slice(2,9))),date:x.date,bureau:BUR.includes(x.bureau)?x.bureau:'Other',score:Math.round(+x.score),model:String(x.model||'').slice(0,40),savedAt:+x.savedAt||0})),debts:(Array.isArray(d.settings.debts)?d.settings.debts:[]).filter(x=>x&&x.name).map(x=>({id:String(x.id||('d'+Math.random().toString(36).slice(2,9))),name:String(x.name).slice(0,40),status:STN[x.status]?x.status:'current',statusDate:/^\d{4}-\d{2}-\d{2}$/.test(x.statusDate)?x.statusDate:null,creditor:String(x.creditor||'').slice(0,40),collector:String(x.collector||'').slice(0,60),history:(Array.isArray(x.history)?x.history:[]).filter(h=>h&&/^\d{4}-\d{2}-\d{2}$/.test(h.date)&&isFinite(+h.balance)).map(h=>({date:h.date,balance:Math.abs(+h.balance)}))})),bills:(Array.isArray(d.settings.bills)?d.settings.bills:[]).filter(b=>b&&b.name&&/^\d{4}-\d{2}-\d{2}$/.test(b.start)&&isFinite(+b.amount)).map(b=>({id:String(b.id||('b'+Math.random().toString(36).slice(2,9))),name:String(b.name).slice(0,40),amount:Math.abs(+b.amount),type:b.type==='income'?'income':'bill',freq:FREQ[b.freq]?b.freq:'monthly',start:b.start,end:/^\d{4}-\d{2}-\d{2}$/.test(b.end)?b.end:null,account:String(b.account||''),paused:!!b.paused,debtId:b.debtId?String(b.debtId):null})),jobs:(Array.isArray(d.settings.jobs)?d.settings.jobs:[]).filter(x=>x&&x.employer).map(x=>({id:String(x.id||('j'+Math.random().toString(36).slice(2,9))),employer:String(x.employer).slice(0,50),title:String(x.title||'').slice(0,50),start:/^\d{4}-\d{2}-\d{2}$/.test(x.start)?x.start:null,end:/^\d{4}-\d{2}-\d{2}$/.test(x.end)?x.end:null,pay:(Array.isArray(x.pay)?x.pay:[]).filter(p=>p&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&+p.amount>0).map(p=>({date:p.date,amount:+p.amount,per:p.per==='hour'?'hour':'year',hours:p.per==='hour'?(+p.hours>0?+p.hours:40):null}))})),paychecks:(Array.isArray(d.settings.paychecks)?d.settings.paychecks:[]).filter(c=>c&&c.id&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)).map(c=>({id:String(c.id),date:c.date,amount:Math.abs(+c.amount||0),name:String(c.name||'Paycheck').slice(0,40),src:c.src?String(c.src):null,alloc:Object.fromEntries(Object.entries(c.alloc||{}).filter(([k,v])=>isFinite(+v)&&+v>0).map(([k,v])=>[String(k),Math.abs(+v)])),sent:(Array.isArray(c.sent)?c.sent:[]).map(String)})),payGroups:(Array.isArray(d.settings.payGroups)?d.settings.payGroups:[]).filter(g=>g&&g.name&&Array.isArray(g.accounts)).map(g=>({id:String(g.id||('pg'+Math.random().toString(36).slice(2,8))),name:String(g.name).slice(0,40),accounts:g.accounts.map(String)})),payPlans:(Array.isArray(d.settings.payPlans)?d.settings.payPlans:[]).filter(p=>p&&p.name).map(p=>({id:String(p.id||('pp'+Math.random().toString(36).slice(2,8))),name:String(p.name).slice(0,40),billId:p.billId?String(p.billId):null,alloc:Object.fromEntries(Object.entries(p.alloc||{}).filter(([k,v])=>isFinite(+v)&&+v>0).map(([k,v])=>[String(k),Math.abs(+v)]))})),report:d.settings.report&&d.settings.report.sec&&typeof d.settings.report.sec==='object'?{sec:Object.fromEntries(Object.entries(d.settings.report.sec).filter(([k])=>REPSEC.some(x=>x[0]===k)).map(([k,v])=>[k,!!v]))}:null,demo:false};E={};
   for(const e of ents){if(!e||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!e.balances)continue;const b={};for(const[k,v]of Object.entries(e.balances)){const n=+v;if(isFinite(n))b[String(k)]=Math.round(n*100)/100;}E[e.date]={date:e.date,savedAt:+e.savedAt||Date.now(),balances:b};}
+  S._gen=newGen(g0);if(!S._gen)delete S._gen;
   try{await store.replaceAll(old);}catch(e){bkMsg('Restored on screen, but saving failed. Try again.','err');}
   bkMsg(`Restored ${S.accounts.length} accounts and ${Object.keys(E).length} entries.`,'ok');$('bkText').value='';const l=last();buildForm(l?l.balances:{});show();}
 $('bkRestore').onclick=()=>{const t=$('bkText').value.trim();if(!t){bkMsg('Paste your backup text in the box first.','err');return;}restoreFrom(t);};
 $('bkFile').onchange=async ev=>{const file=ev.target.files[0];if(!file)return;restoreFrom(await file.text());ev.target.value='';};
-$('bkWipe').onclick=async ev=>{const b=ev.target;if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tap again to erase all accounts and entries';return;}
-  const old=E;S={accounts:[],goal:null,calFilter:null,demo:false};E={};try{await store.replaceAll(old);}catch(e){}b.dataset.confirm='';b.textContent='Erase everything';picks=new Set();renderStarter();bkMsg('Everything erased.','ok');show();};
+$('bkWipe').onclick=async ev=>{const b=ev.target;if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent=SY.on?'Tap again to erase all accounts and entries, here and in Google Drive':'Tap again to erase all accounts and entries';return;}
+  const old=E,g0=S._gen;S={accounts:[],goal:null,calFilter:null,demo:false};E={};S._gen=newGen(g0);if(!S._gen)delete S._gen;try{await store.replaceAll(old);}catch(e){}b.dataset.confirm='';b.textContent='Erase everything';picks=new Set();renderStarter();bkMsg(SY.on?'Everything erased, here and in Google Drive.':'Everything erased.','ok');show();};
 
 /* ---------- monthly report (PDF) ---------- */
 const REPSEC=[['balances','Account balances',1],['total','Total over time chart',1],['pie','Where your money sits',1],['goal','Savings goal',1],['bills','Bills and income coming up',1],['debts','Debts and net worth',0],['scores','Credit scores',0],['jobs','Work and salary',0],['pay','Paycheck plans',1],['trend','Where the money went',1]];
@@ -1259,7 +1276,7 @@ $('repMake').onclick=async()=>{const btn=$('repMake');btn.disabled=true;repMsg('
 const UIK='moneytracker.ui';let UI={};try{UI=JSON.parse(localStorage.getItem(UIK)||'{}')||{};}catch(e){UI={};}
 let uiT=0;const uiSave=()=>{try{localStorage.setItem(UIK,JSON.stringify(UI));}catch(e){}
   if(!UI.col&&!UI.open)return;const v={col:{...(UI.col||{})},open:{...(UI.open||{})}};
-  if(typeof S!=='undefined'&&S&&S.accounts&&S.accounts.length&&!S.demo&&JSON.stringify(v)!==JSON.stringify(S.ui||null)){S.ui=v;clearTimeout(uiT);uiT=setTimeout(()=>{try{store.saveSettings().catch(()=>{});}catch(e){}},800);}};
+  if(typeof S!=='undefined'&&S&&S.accounts&&S.accounts.length&&!S.demo&&JSON.stringify(v)!==JSON.stringify(S.ui||null)){S.ui=v;S._uit=nowT();clearTimeout(uiT);uiT=setTimeout(()=>{try{store.saveSettings().catch(()=>{});}catch(e){}},800);}};
 // put cards in the collapsed or expanded state saved in settings (from this device or another one)
 function applyUI(){if(!S.ui)return;UI.col={...(S.ui.col||{})};UI.open={...(S.ui.open||{})};try{localStorage.setItem(UIK,JSON.stringify(UI));}catch(e){}
   cards().forEach(x=>setCol(x,!!UI.col[x.k]));topDetails().forEach(d=>{if(d.id in UI.open&&d.open!==!!UI.open[d.id])d.open=!!UI.open[d.id];});}
@@ -1580,6 +1597,7 @@ function restoreDrafts(){const now=Date.now(),fresh=d=>d&&now-(d.ts||0)<DMAX,got
 // Entries merge per day (newest save wins), deleted days are remembered, and settings go with whichever device changed them last.
 const GCID='247947547321-kmgku2j55aectl6a87v4qeabm6bma09a.apps.googleusercontent.com',DSCOPE='https://www.googleapis.com/auth/drive.appdata',DFILE='moneytracker-sync.json',GAPI='https://www.googleapis.com';
 const SYK='moneytracker.sync';let SY={};try{SY=JSON.parse(localStorage.getItem(SYK)||'{}')||{};}catch(e){SY={};}
+let DEV='';try{DEV=localStorage.getItem('moneytracker.dev')||'';if(!DEV){DEV='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem('moneytracker.dev',DEV);}}catch(e){DEV='v0';}
 delete SY.paused;
 const sySave=()=>{try{localStorage.setItem(SYK,JSON.stringify(SY));}catch(e){}};
 const DA=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.DriveAuth;
@@ -1607,31 +1625,60 @@ async function dPut(id,doc,i){const body=JSON.stringify(doc);
   if(id){const r=await dfetch(`${GAPI}/upload/drive/v3/files/${id}?uploadType=media&fields=id,modifiedTime`,{method:'PATCH',headers:{'Content-Type':'application/json'},body,i});const j=await r.json().catch(()=>({}));SY.mt=j.modifiedTime||'';return id;}
   const b='mt'+Date.now().toString(36),mp=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:DFILE,parents:['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
   const r=await dfetch(`${GAPI}/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp,i});const j=await r.json();SY.mt=j.modifiedTime||'';return j.id;}
-function mergeDocs(L,R,mine,theirs){const del={...((R.settings||{})._del||{})};for(const[k,v]of Object.entries(L.settings._del||{}))del[k]=Math.max(del[k]||0,v);
-  const ra=(R.settings||{})._at||0,la=L.settings._at||0,rOk=R.settings&&Array.isArray(R.settings.accounts)&&R.settings.accounts.length;
-  let useR;if(!rOk)useR=false;else if(!L.settings.accounts.length)useR=true;else if(mine&&!theirs)useR=false;else if(theirs&&!mine)useR=true;else if(!mine&&!theirs)useR=true;else useR=ra>la;
-  const st={...(useR?R.settings:L.settings)};st._del=del;
+// 4.7: settings merge item by item. Each bill, paycheck, plan, group, debt, job and score carries _t (when it last changed);
+// a removed one leaves a tombstone in _tomb; other settings keep a stamp per key in _ks; account names keep stamps in _ac.
+// Card layout (ui) has its own stamp _uit and never touches data. Erase everything and Restore start a new _gen, which wins outright.
+const SLISTS=['bills','paychecks','payPlans','payGroups','debts','jobs','scores'],SMETA=['_at','_del','_tomb','_ks','_gen','_uit','_ac','ui','demo'];
+let SNAP=null;
+function snapOf(s){const k={},it={};for(const[key,v]of Object.entries(s||{})){if(SMETA.includes(key)||v===undefined)continue;
+    if(SLISTS.includes(key)&&Array.isArray(v)){const m={};for(const x of v){if(!x||typeof x!=='object')continue;if(!x.id)x.id=key[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const{_t,...r}=x;m[x.id]=stab(r);}it[key]=m;}
+    else if(key==='accounts'&&Array.isArray(v)){it[key]=Object.fromEntries(v.map(n=>[n,'1']));k[key]=JSON.stringify(v);}
+    else k[key]=stab(v);}
+  return{k,it};}
+function stampChanges(){if(S.demo)return false;const n=snapOf(S),o=SNAP||n;let ch=false,t0=0;const T=()=>t0||(t0=nowT());
+  for(const key of new Set([...Object.keys(o.k),...Object.keys(n.k)]))if(o.k[key]!==n.k[key]){S._ks={...(S._ks||{}),[key]:T()};ch=true;}
+  for(const key of new Set([...Object.keys(o.it),...Object.keys(n.it)])){const a=o.it[key]||{},b=n.it[key]||{};
+    for(const id of Object.keys(b))if(a[id]!==b[id]){ch=true;if(key==='accounts')S._ac={...(S._ac||{}),[id]:T()};else{const x=(S[key]||[]).find(y=>y&&y.id===id);if(x)x._t=T();}}
+    for(const id of Object.keys(a))if(!(id in b)){ch=true;S._tomb={...(S._tomb||{}),[key+':'+id]:T()};}}
+  SNAP=n;return ch;}
+const genOf=s=>{const g=s&&s._gen;return g&&g.id?{id:String(g.id),at:+g.at||0}:{id:'',at:0};};
+const maxMap=(a,b)=>{const o={...(a||{})};for(const[k,v]of Object.entries(b||{}))o[k]=Math.max(+o[k]||0,+v||0);return o;};
+function mergeDocs(L,R){const Ls=L.settings||{},Rs=R.settings||{},lg=genOf(Ls),rg=genOf(Rs);
+  if(lg.id!==rg.id){const rw=rg.at>lg.at||(rg.at===lg.at&&rg.id>lg.id);
+    if(rw&&Array.isArray(Rs.accounts))return{settings:{...Rs},entries:{...(R.entries||{})},reset:true};
+    return{settings:Ls,entries:L.entries};}
+  const old=Date.now()-200*864e5,tomb={};for(const[k,v]of Object.entries(maxMap(Ls._tomb,Rs._tomb)))if(v>old)tomb[k]=v;
+  const del=maxMap(Ls._del,Rs._del),ks=maxMap(Ls._ks,Rs._ks),ac=maxMap(Ls._ac,Rs._ac),lks=Ls._ks||{},rks=Rs._ks||{};
+  const st={};
+  for(const key of new Set([...Object.keys(Ls),...Object.keys(Rs)])){if(SMETA.includes(key))continue;
+    if(SLISTS.includes(key)){const a=Array.isArray(Ls[key])?Ls[key]:[],b=Array.isArray(Rs[key])?Rs[key]:[],by=new Map();
+      for(const x of b)if(x&&x.id)by.set(x.id,x);
+      for(const x of a)if(x&&x.id){const y=by.get(x.id);if(!y||(+x._t||0)>(+y._t||0))by.set(x.id,x);}
+      st[key]=[...new Set([...a,...b].map(x=>x&&x.id).filter(Boolean))].map(id=>by.get(id)).filter(x=>!((tomb[key+':'+x.id]||0)>=(+x._t||0)&&tomb[key+':'+x.id]));}
+    else if(key==='accounts'){const a=Array.isArray(Ls.accounts)?Ls.accounts:[],b=Array.isArray(Rs.accounts)?Rs.accounts:[],first=(lks.accounts||0)>(rks.accounts||0)?a:b;
+      st.accounts=[...new Set([...first,...a,...b])].filter(n=>{const t=tomb['accounts:'+n]||0;return !t||(ac[n]||0)>t;});}
+    else st[key]=(lks[key]||0)>(rks[key]||0)||!(key in Rs)?Ls[key]:Rs[key];}
+  const lu=+Ls._uit||0,ru=+Rs._uit||0;st.ui=lu>ru||Rs.ui===undefined?Ls.ui:Rs.ui;if(st.ui===undefined)delete st.ui;st._uit=Math.max(lu,ru);
+  if(lg.id)st._gen=Ls._gen;st._tomb=tomb;st._del=del;st._ks=ks;st._ac=ac;st.demo=false;
   const en={};for(const src of[R.entries||{},L.entries||{}])for(const[d,e]of Object.entries(src)){if(!e||!e.date)continue;if(!en[d]||(+e.savedAt||0)>(+en[d].savedAt||0))en[d]=e;}
   for(const[d,t]of Object.entries(del))if(en[d]&&(+en[d].savedAt||0)<=t)delete en[d];
   return {settings:st,entries:en};}
-let lastSS='',dGen=0,syBusy=false,syAgain=false,syT=0,syApplying=false;
+let syBusy=false,syAgain=false,syT=0,syApplying=false;
 function syLater(){if(!SY.on||syApplying)return;clearTimeout(syT);syT=setTimeout(()=>syncNow(false),2500);}
 async function syncNow(interactive){
   if(!SY.on||!syncable()||S.demo)return;if(syBusy){syAgain=true;return;}syBusy=true;syUI('busy');
   try{let f=SY.id?{id:SY.id}:null,R=null;
     if(f){try{R=await dGet(f.id,interactive);}catch(e){if(e&&e.status===404){f=null;SY.id=null;}else throw e;}}
     if(!f){f=await dFind(interactive);if(f)R=await dGet(f.id,interactive);}
-    const g0=dGen,theirs=!!R&&(R.at||0)!==(SY.rv||0),mine=!!SY.dirty;
-    const M=(SY.force||!R||!R.settings)?{settings:S,entries:E}:mergeDocs({settings:S,entries:E},R,mine,theirs);
+    stampChanges();if(R)seeStamps(R.settings,R.entries);
+    const M=(!R||!R.settings)?{settings:S,entries:E}:mergeDocs({settings:S,entries:E},R);
     const ms=stab(M.settings),me=stab(M.entries);
-    if(ms!==stab(S)||me!==stab(E)){const ui0=JSON.stringify(S.ui||null);syApplying=true;try{S={...S,...M.settings};E=M.entries;await Local.write();}finally{syApplying=false;}
-      if(JSON.stringify(S.ui||null)!==ui0)applyUI();
+    if(ms!==stab(S)||me!==stab(E)){const ui0=JSON.stringify(S.ui||null);syApplying=true;try{S={...M.settings,demo:false};E=M.entries;SNAP=snapOf(S);await Local.write();}finally{syApplying=false;}
+      if(JSON.stringify(S.ui||null)!==ui0)applyUI();if(M.reset){picks=new Set();renderStarter();if(!S.accounts.length)form.innerHTML='';}
       if(!form.dataset.touched){const l=last();buildForm(l?l.balances:{});}show();}
-    if(!R||SY.force||ms!==stab(R.settings||{})||me!==stab(R.entries||{})){const at=Math.max(Date.now(),(R&&R.at||0)+1);SY.id=await dPut(f&&f.id,{app:'money-tracker',v:1,at,settings:M.settings,entries:M.entries},interactive);SY.rv=at;}
-    else SY.rv=R.at||0;
-    if(dGen===g0){SY.dirty=false;lastSS=stab({...S,_at:0,_del:0});}
-    else{SY.id=f.id;try{SY.mt=(await dMeta(f.id,interactive)).modifiedTime||'';}catch(e){}}
-    SY.force=false;SY.last=Date.now();SY.err='';SY.paused=false;if(!DA())SY.web=1;
+    if(!R||ms!==stab(R.settings||{})||me!==stab(R.entries||{})){const at=Math.max(Date.now(),(R&&R.at||0)+1);SY.id=await dPut(f&&f.id,{app:'money-tracker',v:1,at,settings:M.settings,entries:M.entries},interactive);}
+    else if(f)SY.id=f.id;
+    delete SY.rv;delete SY.dirty;delete SY.force;SY.last=Date.now();SY.err='';SY.paused=false;if(!DA())SY.web=1;
   }catch(e){SY.err=(e&&e.code)||'failed';}
   finally{sySave();syBusy=false;syUI();if(syAgain){syAgain=false;setTimeout(()=>syncNow(false),400);}}}
 const syBan=document.createElement('button');syBan.type='button';syBan.className='syban';syBan.hidden=true;
@@ -1640,7 +1687,9 @@ syBan.onclick=()=>{syBan.querySelector('span').textContent='Signing in to Google
 function syBanner(){const need=!!SY.on&&syncable()&&['consent','cancelled','popup'].includes(SY.err);
   if(need&&!syBan.isConnected)document.body.appendChild(syBan);syBan.hidden=!need;
   if(need)syBan.querySelector('span').textContent=SY.err==='popup'?'Sync paused: your browser blocked the Google window.':'Sync paused: Google sign-in ran out.';}
+const WHERE0=$('whereNote').textContent;
 function syUI(state){syBanner();const on=!!SY.on,ok=syncable(),st=$('syStat');
+  if(ok)$('whereNote').textContent=on?'No bank connection, no ads. Your numbers are on this device and in a hidden folder in your own Google Drive that only this app can open. Nobody else can see them.':WHERE0;
   $('syBtns').hidden=!ok;$('syOn').hidden=on;$('syNow').hidden=!on;$('syOff').hidden=!on;
   $('wSync').hidden=!ok||on&&!SY.err&&!!S.accounts.length;
   if(!ok){st.className='sy-stat';st.textContent=store===Local?'Sync works in the phone app and on the web version at jfkure.github.io/money-tracker.':'This copy already saves to your claude.ai account. Drive sync works in the phone app and at jfkure.github.io/money-tracker.';return;}
@@ -1676,12 +1725,12 @@ async function boot(){
     if(window.claude)$('whereNote').textContent='Your entries are kept in this browser only. Save a backup now and then, because clearing browser data erases them.';}
   // Demo data is never written to storage.
   for(const k of['saveSettings','putEntry','delEntry','replaceAll']){const fn=store[k];store[k]=async(...a)=>{if(S.demo&&k!=='replaceAll')return;return fn.apply(store,a);};}
-  if(store===Local){lastSS=stab({...S,_at:0,_del:0});const w=Local.write;Local.write=async()=>{if(S.demo)return;if(!syApplying){const c=stab({...S,_at:0,_del:0});if(c!==lastSS){lastSS=c;S._at=Date.now();SY.dirty=true;dGen++;sySave();}}await w.call(Local);syLater();};
-    // sync bookkeeping: when settings last changed, which days were deleted, and a restore or erase wins outright
-    const ss=store.saveSettings,de=store.delEntry,ra=store.replaceAll;
-    store.saveSettings=async(...a)=>{if(!S.demo&&!syApplying)S._at=Date.now();return ss.apply(store,a);};
-    store.delEntry=async(d,...a)=>{if(!S.demo){S._del={...(S._del||{}),[d]:Date.now()};}return de.call(store,d,...a);};
-    store.replaceAll=async(...a)=>{if(SY.on){SY.force=true;sySave();}S._at=Date.now();return ra.apply(store,a);};}
+  seeStamps(S,E);
+  if(store===Local){SNAP=snapOf(S);const w=Local.write;Local.write=async()=>{if(S.demo)return;if(!syApplying)stampChanges();await w.call(Local);syLater();};
+    // sync bookkeeping: which days were deleted; a restore or erase replaces everything, so nothing in it counts as a change
+    const de=store.delEntry,ra=store.replaceAll;
+    store.delEntry=async(d,...a)=>{if(!S.demo){S._del={...(S._del||{}),[d]:nowT()};}return de.call(store,d,...a);};
+    store.replaceAll=async(...a)=>{SNAP=snapOf(S);return ra.apply(store,a);};}
   if(S.ui)applyUI();else uiSave();
   const l=last();buildForm(l?l.balances:{});show();restoreDrafts();syUI();if(SY.on&&webDrive())gisLoad().catch(()=>{});if(SY.on)setTimeout(()=>syncNow(false),600);
 }
