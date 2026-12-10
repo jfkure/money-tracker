@@ -1073,7 +1073,7 @@ $('accNew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(
 $('accList').addEventListener('change',async ev=>{const i=ev.target.dataset.i;if(i==null)return;const old=S.accounts[+i],n=ev.target.value.trim();
   if(!n||n===old){ev.target.value=old;return;}if(S.accounts.includes(n)){accMsg('You already have an account with that name.','err');ev.target.value=old;return;}
   S.accounts[+i]=n;FKEYS.forEach(k=>{if(S[k])S[k]=S[k].map(x=>x===old?n:x);});bills().forEach(b=>{if(b.account===old)b.account=n;});if(S.goal&&S.goal.account===old)S.goal.account=n;const rk=o=>{if(o&&o[old]!=null){o[n]=o[old];delete o[old];}};pchecks().forEach(c=>{rk(c.alloc);if(c.sent)c.sent=c.sent.map(x=>x===old?n:x);});pplans().forEach(p=>rk(p.alloc));pgroups().forEach(g=>{g.accounts=g.accounts.map(x=>x===old?n:x);});
-  const changed=[];for(const e of Object.values(E))if(e.balances[old]!=null){e.balances[n]=e.balances[old];delete e.balances[old];changed.push(e);}
+  const changed=[];for(const e of Object.values(E))if(e.balances[old]!=null){e.balances[n]=e.balances[old];delete e.balances[old];e.savedAt=Date.now();changed.push(e);}
   try{if(store===Local)await store.write();else for(const e of changed)await store.putEntry(e);}catch(e){}
   accMsg('Renamed to '+n+', including past entries.','ok');afterAccounts();});
 $('accList').addEventListener('click',ev=>{const up=ev.target.closest('[data-up]');
@@ -1601,24 +1601,28 @@ async function dPut(id,doc,i){const body=JSON.stringify(doc);
   if(id){const r=await dfetch(`${GAPI}/upload/drive/v3/files/${id}?uploadType=media&fields=id,modifiedTime`,{method:'PATCH',headers:{'Content-Type':'application/json'},body,i});const j=await r.json().catch(()=>({}));SY.mt=j.modifiedTime||'';return id;}
   const b='mt'+Date.now().toString(36),mp=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:DFILE,parents:['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
   const r=await dfetch(`${GAPI}/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp,i});const j=await r.json();SY.mt=j.modifiedTime||'';return j.id;}
-function mergeDocs(L,R){const del={...((R.settings||{})._del||{})};for(const[k,v]of Object.entries(L.settings._del||{}))del[k]=Math.max(del[k]||0,v);
+function mergeDocs(L,R,mine,theirs){const del={...((R.settings||{})._del||{})};for(const[k,v]of Object.entries(L.settings._del||{}))del[k]=Math.max(del[k]||0,v);
   const ra=(R.settings||{})._at||0,la=L.settings._at||0,rOk=R.settings&&Array.isArray(R.settings.accounts)&&R.settings.accounts.length;
-  const st={...(rOk&&(ra>la||(ra===la&&!L.settings.accounts.length)||(ra===la&&ra===0))?R.settings:L.settings)};st._del=del;
+  let useR;if(!rOk)useR=false;else if(!L.settings.accounts.length)useR=true;else if(mine&&!theirs)useR=false;else if(theirs&&!mine)useR=true;else if(!mine&&!theirs)useR=true;else useR=ra>la;
+  const st={...(useR?R.settings:L.settings)};st._del=del;
   const en={};for(const src of[R.entries||{},L.entries||{}])for(const[d,e]of Object.entries(src)){if(!e||!e.date)continue;if(!en[d]||(+e.savedAt||0)>(+en[d].savedAt||0))en[d]=e;}
   for(const[d,t]of Object.entries(del))if(en[d]&&(+en[d].savedAt||0)<=t)delete en[d];
   return {settings:st,entries:en};}
-let syBusy=false,syAgain=false,syT=0,syApplying=false;
+let lastSS='',dGen=0,syBusy=false,syAgain=false,syT=0,syApplying=false;
 function syLater(){if(!SY.on||syApplying)return;clearTimeout(syT);syT=setTimeout(()=>syncNow(false),2500);}
 async function syncNow(interactive){
   if(!SY.on||!syncable()||S.demo)return;if(syBusy){syAgain=true;return;}syBusy=true;syUI('busy');
   try{let f=SY.id?{id:SY.id}:null,R=null;
     if(f){try{R=await dGet(f.id,interactive);}catch(e){if(e&&e.status===404){f=null;SY.id=null;}else throw e;}}
     if(!f){f=await dFind(interactive);if(f)R=await dGet(f.id,interactive);}
-    const M=(SY.force||!R||!R.settings)?{settings:S,entries:E}:mergeDocs({settings:S,entries:E},R);
+    const g0=dGen,theirs=!!R&&(R.at||0)!==(SY.rv||0),mine=!!SY.dirty;
+    const M=(SY.force||!R||!R.settings)?{settings:S,entries:E}:mergeDocs({settings:S,entries:E},R,mine,theirs);
     const ms=stab(M.settings),me=stab(M.entries);
     if(ms!==stab(S)||me!==stab(E)){syApplying=true;try{S={...S,...M.settings};E=M.entries;await Local.write();}finally{syApplying=false;}
       if(!form.dataset.touched){const l=last();buildForm(l?l.balances:{});}show();}
-    if(!R||SY.force||ms!==stab(R.settings||{})||me!==stab(R.entries||{}))SY.id=await dPut(f&&f.id,{app:'money-tracker',v:1,at:Date.now(),settings:M.settings,entries:M.entries},interactive);
+    if(!R||SY.force||ms!==stab(R.settings||{})||me!==stab(R.entries||{})){const at=Math.max(Date.now(),(R&&R.at||0)+1);SY.id=await dPut(f&&f.id,{app:'money-tracker',v:1,at,settings:M.settings,entries:M.entries},interactive);SY.rv=at;}
+    else SY.rv=R.at||0;
+    if(dGen===g0){SY.dirty=false;lastSS=stab({...S,_at:0,_del:0});}
     else{SY.id=f.id;try{SY.mt=(await dMeta(f.id,interactive)).modifiedTime||'';}catch(e){}}
     SY.force=false;SY.last=Date.now();SY.err='';SY.paused=false;if(!DA())SY.web=1;
   }catch(e){SY.err=(e&&e.code)||'failed';}
@@ -1632,21 +1636,21 @@ function syUI(state){const on=!!SY.on,ok=syncable(),st=$('syStat');
   const ago=SY.last?Math.round((Date.now()-SY.last)/60000):null,when=ago==null?'not yet':ago<1?'just now':ago<60?ago+' min ago':new Date(SY.last).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   if(SY.err){st.className='sy-stat err';st.textContent=(SY.err==='consent'?'Google needs you to sign in again. Tap Sync now.':SY.err==='popup'?'Your browser blocked the Google window. Allow pop-ups for this site, then tap Sync now.':SY.err==='cancelled'?'Google sign-in was cancelled. Tap Sync now to try again.':'Couldn\'t reach Google Drive. Your entries are safe on this device and will sync next time.')+` Last synced: ${when}.`;return;}
   if(SY.paused){st.className='sy-stat err';st.textContent=`Live updates paused: Google sign-in ran out. Tap Sync now to turn them back on. Last synced ${when}.`;return;}
-  st.className='sy-stat ok';st.textContent=`On, checking for changes every 10 seconds. Last synced ${when}.`;}
+  st.className='sy-stat ok';st.textContent=`On. Syncs when you open or come back to the app and after each save. Last synced ${when}.`;}
 $('syOn').onclick=()=>{SY.on=true;SY.err='';sySave();syncNow(true);};
 $('wSyncGo').onclick=async()=>{SY.on=true;SY.err='';sySave();$('wMsg').textContent='Getting your data from Google Drive…';$('wMsg').className='msg';await syncNow(true);
   $('wMsg').textContent=S.accounts.length?'':SY.err?'Couldn\'t get it from Google Drive. Try again.':'Nothing saved in Google Drive yet. Set up your accounts below, and sync is on.';};
 $('syNow').onclick=()=>syncNow(true);
 $('syOff').onclick=ev=>{const b=ev.target;if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tap again to turn off';return;}b.dataset.confirm='';b.textContent='Turn off';
   SY={};sySave();tok=null;tokExp=0;try{localStorage.removeItem('moneytracker.tok');}catch(e){}syUI();};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.on&&(!SY.last||Date.now()-SY.last>20000))syncNow(false);});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.on&&(!SY.last||Date.now()-SY.last>3000))syncNow(false);});
 setInterval(()=>{if(SY.on&&!document.hidden)syUI();},60000);
 let pollBusy=false;
 async function syPoll(){if(!SY.on||!SY.id||document.hidden||syBusy||pollBusy||!syncable()||S.demo)return;pollBusy=true;
   try{const m=await dMeta(SY.id,false);if(SY.paused){SY.paused=false;syUI();}if(m.modifiedTime&&m.modifiedTime!==SY.mt)await syncNow(false);}
   catch(e){if(e&&e.code==='consent'){if(!SY.paused){SY.paused=true;syUI();}}else if(e&&e.status===404){SY.id=null;sySave();syncNow(false);}}
   finally{pollBusy=false;}}
-setInterval(syPoll,10000);
+// 4.4: no timed checks (the user preferred syncing on open, on return to the app, on refresh and after each save)
 async function boot(){
   $('tkDate').value=todayKey();renderStarter();
   // On claude.ai, keep each signed-in viewer's entries in their own private space when allowed.
@@ -1660,7 +1664,7 @@ async function boot(){
     if(window.claude)$('whereNote').textContent='Your entries are kept in this browser only. Save a backup now and then, because clearing browser data erases them.';}
   // Demo data is never written to storage.
   for(const k of['saveSettings','putEntry','delEntry','replaceAll']){const fn=store[k];store[k]=async(...a)=>{if(S.demo&&k!=='replaceAll')return;return fn.apply(store,a);};}
-  if(store===Local){const w=Local.write;Local.write=async()=>{if(S.demo)return;await w.call(Local);syLater();};
+  if(store===Local){lastSS=stab({...S,_at:0,_del:0});const w=Local.write;Local.write=async()=>{if(S.demo)return;if(!syApplying){const c=stab({...S,_at:0,_del:0});if(c!==lastSS){lastSS=c;S._at=Date.now();SY.dirty=true;dGen++;sySave();}}await w.call(Local);syLater();};
     // sync bookkeeping: when settings last changed, which days were deleted, and a restore or erase wins outright
     const ss=store.saveSettings,de=store.delEntry,ra=store.replaceAll;
     store.saveSettings=async(...a)=>{if(!S.demo&&!syApplying)S._at=Date.now();return ss.apply(store,a);};
