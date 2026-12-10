@@ -1257,7 +1257,12 @@ $('repMake').onclick=async()=>{const btn=$('repMake');btn.disabled=true;repMsg('
 
 /* ---------- collapsible sections ---------- */
 const UIK='moneytracker.ui';let UI={};try{UI=JSON.parse(localStorage.getItem(UIK)||'{}')||{};}catch(e){UI={};}
-const uiSave=()=>{try{localStorage.setItem(UIK,JSON.stringify(UI));}catch(e){}};
+let uiT=0;const uiSave=()=>{try{localStorage.setItem(UIK,JSON.stringify(UI));}catch(e){}
+  if(!UI.col&&!UI.open)return;const v={col:{...(UI.col||{})},open:{...(UI.open||{})}};
+  if(typeof S!=='undefined'&&S&&S.accounts&&S.accounts.length&&!S.demo&&JSON.stringify(v)!==JSON.stringify(S.ui||null)){S.ui=v;clearTimeout(uiT);uiT=setTimeout(()=>{try{store.saveSettings().catch(()=>{});}catch(e){}},800);}};
+// put cards in the collapsed or expanded state saved in settings (from this device or another one)
+function applyUI(){if(!S.ui)return;UI.col={...(S.ui.col||{})};UI.open={...(S.ui.open||{})};try{localStorage.setItem(UIK,JSON.stringify(UI));}catch(e){}
+  cards().forEach(x=>setCol(x,!!UI.col[x.k]));topDetails().forEach(d=>{if(d.id in UI.open&&d.open!==!!UI.open[d.id])d.open=!!UI.open[d.id];});}
 const cards=()=>[...document.querySelectorAll('main section.card:not(.welcome)')].map(c=>({c,k:c.id||(c.querySelector('[data-fbtn]')||{dataset:{}}).dataset.fbtn,h:c.querySelector(':scope>h3,:scope>.cal-head>h3')})).filter(x=>x.k&&x.h);
 const topDetails=()=>[...document.querySelectorAll('main .wrap>details[id]')];
 function setCol(x,col){x.c.classList.toggle('col',col);x.h.setAttribute('aria-expanded',String(!col));}
@@ -1619,7 +1624,8 @@ async function syncNow(interactive){
     const g0=dGen,theirs=!!R&&(R.at||0)!==(SY.rv||0),mine=!!SY.dirty;
     const M=(SY.force||!R||!R.settings)?{settings:S,entries:E}:mergeDocs({settings:S,entries:E},R,mine,theirs);
     const ms=stab(M.settings),me=stab(M.entries);
-    if(ms!==stab(S)||me!==stab(E)){syApplying=true;try{S={...S,...M.settings};E=M.entries;await Local.write();}finally{syApplying=false;}
+    if(ms!==stab(S)||me!==stab(E)){const ui0=JSON.stringify(S.ui||null);syApplying=true;try{S={...S,...M.settings};E=M.entries;await Local.write();}finally{syApplying=false;}
+      if(JSON.stringify(S.ui||null)!==ui0)applyUI();
       if(!form.dataset.touched){const l=last();buildForm(l?l.balances:{});}show();}
     if(!R||SY.force||ms!==stab(R.settings||{})||me!==stab(R.entries||{})){const at=Math.max(Date.now(),(R&&R.at||0)+1);SY.id=await dPut(f&&f.id,{app:'money-tracker',v:1,at,settings:M.settings,entries:M.entries},interactive);SY.rv=at;}
     else SY.rv=R.at||0;
@@ -1676,6 +1682,7 @@ async function boot(){
     store.saveSettings=async(...a)=>{if(!S.demo&&!syApplying)S._at=Date.now();return ss.apply(store,a);};
     store.delEntry=async(d,...a)=>{if(!S.demo){S._del={...(S._del||{}),[d]:Date.now()};}return de.call(store,d,...a);};
     store.replaceAll=async(...a)=>{if(SY.on){SY.force=true;sySave();}S._at=Date.now();return ra.apply(store,a);};}
+  if(S.ui)applyUI();else uiSave();
   const l=last();buildForm(l?l.balances:{});show();restoreDrafts();syUI();if(SY.on&&webDrive())gisLoad().catch(()=>{});if(SY.on)setTimeout(()=>syncNow(false),600);
 }
 boot();
