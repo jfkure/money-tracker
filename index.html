@@ -1595,11 +1595,12 @@ async function dfetch(url,opt){opt=opt||{};const t=await getTok(opt.i);const r=a
   if(r.status===401&&!opt.again){tok=null;tokExp=0;try{localStorage.removeItem('moneytracker.tok');}catch(e){}if(DA())try{await DA().clear({token:t});}catch(e){}return dfetch(url,{...opt,again:1});}
   if(!r.ok)throw {code:'http',status:r.status};return r;}
 async function dFind(i){const r=await dfetch(`${GAPI}/drive/v3/files?spaces=appDataFolder&fields=files(id,modifiedTime)&orderBy=modifiedTime desc&q=${encodeURIComponent(`name='${DFILE}'`)}`,{i});return ((await r.json()).files||[])[0]||null;}
+async function dMeta(id,i){return (await dfetch(`${GAPI}/drive/v3/files/${id}?fields=id,modifiedTime`,{i})).json();}
 async function dGet(id,i){return (await dfetch(`${GAPI}/drive/v3/files/${id}?alt=media`,{i})).json();}
 async function dPut(id,doc,i){const body=JSON.stringify(doc);
-  if(id){await dfetch(`${GAPI}/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body,i});return id;}
+  if(id){const r=await dfetch(`${GAPI}/upload/drive/v3/files/${id}?uploadType=media&fields=id,modifiedTime`,{method:'PATCH',headers:{'Content-Type':'application/json'},body,i});const j=await r.json().catch(()=>({}));SY.mt=j.modifiedTime||'';return id;}
   const b='mt'+Date.now().toString(36),mp=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:DFILE,parents:['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
-  const r=await dfetch(`${GAPI}/upload/drive/v3/files?uploadType=multipart&fields=id`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp,i});return (await r.json()).id;}
+  const r=await dfetch(`${GAPI}/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp,i});const j=await r.json();SY.mt=j.modifiedTime||'';return j.id;}
 function mergeDocs(L,R){const del={...((R.settings||{})._del||{})};for(const[k,v]of Object.entries(L.settings._del||{}))del[k]=Math.max(del[k]||0,v);
   const ra=(R.settings||{})._at||0,la=L.settings._at||0,rOk=R.settings&&Array.isArray(R.settings.accounts)&&R.settings.accounts.length;
   const st={...(rOk&&(ra>la||(ra===la&&!L.settings.accounts.length)||(ra===la&&ra===0))?R.settings:L.settings)};st._del=del;
@@ -1618,8 +1619,8 @@ async function syncNow(interactive){
     if(ms!==stab(S)||me!==stab(E)){syApplying=true;try{S={...S,...M.settings};E=M.entries;await Local.write();}finally{syApplying=false;}
       if(!form.dataset.touched){const l=last();buildForm(l?l.balances:{});}show();}
     if(!R||SY.force||ms!==stab(R.settings||{})||me!==stab(R.entries||{}))SY.id=await dPut(f&&f.id,{app:'money-tracker',v:1,at:Date.now(),settings:M.settings,entries:M.entries},interactive);
-    else SY.id=f.id;
-    SY.force=false;SY.last=Date.now();SY.err='';if(!DA())SY.web=1;
+    else{SY.id=f.id;try{SY.mt=(await dMeta(f.id,interactive)).modifiedTime||'';}catch(e){}}
+    SY.force=false;SY.last=Date.now();SY.err='';SY.paused=false;if(!DA())SY.web=1;
   }catch(e){SY.err=(e&&e.code)||'failed';}
   finally{sySave();syBusy=false;syUI();if(syAgain){syAgain=false;setTimeout(()=>syncNow(false),400);}}}
 function syUI(state){const on=!!SY.on,ok=syncable(),st=$('syStat');
@@ -1630,7 +1631,8 @@ function syUI(state){const on=!!SY.on,ok=syncable(),st=$('syStat');
   if(!on){st.className='sy-stat';st.textContent='Sync is off.';return;}
   const ago=SY.last?Math.round((Date.now()-SY.last)/60000):null,when=ago==null?'not yet':ago<1?'just now':ago<60?ago+' min ago':new Date(SY.last).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   if(SY.err){st.className='sy-stat err';st.textContent=(SY.err==='consent'?'Google needs you to sign in again. Tap Sync now.':SY.err==='popup'?'Your browser blocked the Google window. Allow pop-ups for this site, then tap Sync now.':SY.err==='cancelled'?'Google sign-in was cancelled. Tap Sync now to try again.':'Couldn\'t reach Google Drive. Your entries are safe on this device and will sync next time.')+` Last synced: ${when}.`;return;}
-  st.className='sy-stat ok';st.textContent=`On. Last synced ${when}.`;}
+  if(SY.paused){st.className='sy-stat err';st.textContent=`Live updates paused: Google sign-in ran out. Tap Sync now to turn them back on. Last synced ${when}.`;return;}
+  st.className='sy-stat ok';st.textContent=`On, checking for changes every 10 seconds. Last synced ${when}.`;}
 $('syOn').onclick=()=>{SY.on=true;SY.err='';sySave();syncNow(true);};
 $('wSyncGo').onclick=async()=>{SY.on=true;SY.err='';sySave();$('wMsg').textContent='Getting your data from Google Drive…';$('wMsg').className='msg';await syncNow(true);
   $('wMsg').textContent=S.accounts.length?'':SY.err?'Couldn\'t get it from Google Drive. Try again.':'Nothing saved in Google Drive yet. Set up your accounts below, and sync is on.';};
@@ -1639,6 +1641,12 @@ $('syOff').onclick=ev=>{const b=ev.target;if(b.dataset.confirm!=='1'){b.dataset.
   SY={};sySave();tok=null;tokExp=0;try{localStorage.removeItem('moneytracker.tok');}catch(e){}syUI();};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.on&&(!SY.last||Date.now()-SY.last>20000))syncNow(false);});
 setInterval(()=>{if(SY.on&&!document.hidden)syUI();},60000);
+let pollBusy=false;
+async function syPoll(){if(!SY.on||!SY.id||document.hidden||syBusy||pollBusy||!syncable()||S.demo)return;pollBusy=true;
+  try{const m=await dMeta(SY.id,false);if(SY.paused){SY.paused=false;syUI();}if(m.modifiedTime&&m.modifiedTime!==SY.mt)await syncNow(false);}
+  catch(e){if(e&&e.code==='consent'){if(!SY.paused){SY.paused=true;syUI();}}else if(e&&e.status===404){SY.id=null;sySave();syncNow(false);}}
+  finally{pollBusy=false;}}
+setInterval(syPoll,10000);
 async function boot(){
   $('tkDate').value=todayKey();renderStarter();
   // On claude.ai, keep each signed-in viewer's entries in their own private space when allowed.
