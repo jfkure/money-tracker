@@ -218,6 +218,9 @@ details[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}
 .tabhead{display:none}
 .sbar{position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));background:var(--bg);z-index:55;pointer-events:none}
 .ver{margin:6px 0 0;font-size:13px;color:var(--mut)}
+.howto{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--rule);border-radius:14px;background:var(--panel);color:var(--ink);text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.howto i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--rose);color:var(--onrose)}.howto i svg{width:20px;height:20px;margin-left:2px}
+.howto b{display:block;font-weight:600}.howto small{display:block;font-size:13px;color:var(--mut);margin-top:2px}
 body.tabs .tabhead{display:block;font-size:22px;font-weight:600;margin:2px 0 -6px}
 .fab{position:fixed;right:max(16px,max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px)));bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));z-index:41;width:56px;height:56px;border-radius:18px;border:0;background:linear-gradient(160deg,#ffb0bf,var(--rose));color:var(--onrose);box-shadow:0 10px 26px rgba(255,143,163,.35),0 2px 6px rgba(0,0,0,.4);display:grid;place-items:center;cursor:pointer;transition:transform .15s var(--ease),opacity .2s}
 .fab svg{width:28px;height:28px}
@@ -482,6 +485,8 @@ body.typing .pcsum{bottom:8px}
   </section>
 
 
+  <a class="howto" id="howTo" href="https://jfkure.github.io/money-tracker/how-to.html" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></i><span><b>How to use</b><small>Watch a short video tour of the app</small></span></a>
+
   <details id="repBox"><summary>Monthly report (PDF)</summary>
     <div style="display:grid;gap:12px">
       <p class="note">Makes a PDF of your month and saves it to your Downloads folder, ready to send.</p>
@@ -524,7 +529,7 @@ body.typing .pcsum{bottom:8px}
   </details>
 
   <p class="where" id="whereNote">No account sign-in, no bank connection, no ads. Your numbers stay on this device.</p>
-  <p class="ver" id="verNote" data-tab="more">Version 4.8</p>
+  <p class="ver" id="verNote" data-tab="more">Version 4.9</p>
 </div></main>
 <nav class="tabbar" id="tabbar" hidden aria-label="Sections"><button type="button" data-go="home"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i>Home</button><button type="button" data-go="cal"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i>Calendar</button><button type="button" data-go="debt"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></i>Debt</button><button type="button" data-go="more"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></i>More</button></nav>
 <button class="totop" type="button" id="toTop" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -1298,7 +1303,7 @@ $('expAll').onclick=()=>{cards().filter(x=>onTab(x.c)).forEach(x=>{setCol(x,fals
 initCollapse();
 
 /* ---------- 2.0: tabs, home, hide amounts, swipe ---------- */
-const TABMAP={homeCard:'home',entryCard:'home',latestCard:'home',chartsA:'home',goalCard:'home',histBox:'home',calCard:'cal',billsBox:'cal',payCard:'cal',covCard:'cal',trendCard:'home',debtCard:'debt',jobCard:'debt',scoreCard:'debt',repBox:'more',accBox:'more',bkBox:'more',syncBox:'more',whereNote:'more',verNote:'more'};
+const TABMAP={homeCard:'home',entryCard:'home',latestCard:'home',chartsA:'home',goalCard:'home',histBox:'home',calCard:'cal',billsBox:'cal',payCard:'cal',covCard:'cal',trendCard:'home',debtCard:'debt',jobCard:'debt',scoreCard:'debt',repBox:'more',accBox:'more',bkBox:'more',syncBox:'more',whereNote:'more',verNote:'more',howTo:'more'};
 Object.entries(TABMAP).forEach(([id,t])=>{const e=$(id);if(e)e.dataset.tab=t;});
 const TABS=['home','cal','debt','more'];
 const TS={...(UI.sc||{})};
