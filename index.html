@@ -467,7 +467,7 @@ body.typing .pcsum{bottom:8px}
         <div style="display:grid;gap:10px">
           <div class="f"><label for="pcPlanName">Plan name</label><input type="text" id="pcPlanName" maxlength="40" placeholder="Every 2 weeks"></div>
           <label class="note" id="pcAutoL" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="pcAuto"><span id="pcAutoT">Use it for every check from this paycheck</span></label>
-          <div class="bar"><button class="btn ghost sm" type="button" id="pcPlanSave">Save plan</button></div>
+          <div class="bar"><button class="btn ghost sm" type="button" id="pcPlanSave">Save plan</button><span class="msg" id="pcPlanMsg" role="status"></span></div>
         </div>
       </details>
     </div>
@@ -529,7 +529,7 @@ body.typing .pcsum{bottom:8px}
   </details>
 
   <p class="where" id="whereNote">No account sign-in, no bank connection, no ads. Your numbers stay on this device.</p>
-  <p class="ver" id="verNote" data-tab="more">Version 4.9</p>
+  <p class="ver" id="verNote" data-tab="more">Version 5.0</p>
 </div></main>
 <nav class="tabbar" id="tabbar" hidden aria-label="Sections"><button type="button" data-go="home"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i>Home</button><button type="button" data-go="cal"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i>Calendar</button><button type="button" data-go="debt"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></i>Debt</button><button type="button" data-go="more"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></i>More</button></nav>
 <button class="totop" type="button" id="toTop" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -1441,7 +1441,7 @@ const pcDirty=()=>!!pcOpen&&!$('pcEd').hidden&&pcSnap()!==pcBase;
 function pcEdit(c){if(pcDirty()&&pcOpen!==c.id)pcSave(true);pcOpen=c.id;pcDraft=c;$('pcEd').hidden=false;$('pcTitle').textContent=`${c.name} · ${fmtDate(c.date)}`;$('pcDate').value=c.date;$('pcAmt').value=c.amount?(+c.amount).toFixed(2):'';
   const ap=!c.alloc&&autoPlan(c);pcRows(c.alloc||(ap&&ap.alloc)||{},c.sent||[]);pcMsg(ap?`Filled from your "${ap.name}" plan. Change anything, then Save.`:'');
   $('pcDel').textContent=c.src?'Reset to blank':'Delete';$('pcDel').hidden=!pchecks().some(x=>x.id===c.id);
-  const b=c.src&&bills().find(x=>x.id===c.src);$('pcAutoL').hidden=!b;if(b)$('pcAutoT').textContent=`Use it for every ${b.name} check`;$('pcAuto').checked=!!b;$('pcPlanName').value='';$('pcPlanBox').open=false;
+  const b=c.src&&bills().find(x=>x.id===c.src);$('pcAutoL').hidden=!b;if(b)$('pcAutoT').textContent=`Use it for every ${b.name} check`;$('pcAuto').checked=!!b;$('pcPlanName').value='';$('pcPlanBox').open=false;ppMsg('');ppUnask();
   pcBase=pcSnap();renderPay();requestAnimationFrame(()=>$('pcEd').scrollIntoView({behavior:'smooth',block:'start'}));}
 $('payList').addEventListener('click',ev=>{const b=ev.target.closest('[data-pc]');if(!b)return;const c=pcList().find(x=>x.id===b.dataset.pc);if(c)pcEdit(c);});
 document.addEventListener('click',ev=>{if(ev.target.id==='payGoBills'){$('billsBox').open=true;$('billsBox').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('bName').focus(),400);}});
@@ -1474,9 +1474,34 @@ $('pcSave').onclick=()=>pcSave(false);
 $('pcAllSent').onclick=()=>{$('pcRows').querySelectorAll('.pcr').forEach(r=>{if(num(r.querySelector('input').value))r.querySelector('.sent').setAttribute('aria-pressed','true');});pcSum();pcSave(true);pcMsg('Marked every transfer sent.','ok');};
 $('pcDel').onclick=async ev=>{const b=ev.target;if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tap again';return;}b.dataset.confirm='';
   S.paychecks=pchecks().filter(x=>x.id!==pcOpen);try{await store.saveSettings();}catch(e){}$('pcEd').hidden=true;pcOpen=null;renderPay();};
-$('pcPlanSave').onclick=async()=>{const name=$('pcPlanName').value.trim(),{al}=pcRead();if(!name){pcMsg('Give the plan a name.','err');return;}if(!Object.keys(al).length){pcMsg('Enter some amounts first.','err');return;}
-  const billId=!$('pcAutoL').hidden&&$('pcAuto').checked&&pcDraft&&pcDraft.src||null;if(billId)pplans().forEach(p=>{if(p.billId===billId)p.billId=null;});
-  pplans().push({id:'pp'+Date.now().toString(36),name,alloc:al,billId});try{await store.saveSettings();}catch(e){}$('pcPlanBox').open=false;pcMsg(`Saved plan "${name}".${billId?' Future checks start from it.':''}`,'ok');renderPay();};
+// 5.0: a blank name uses the suggested one. "Use it for every X check" makes this check's amount and split the rule from this date on:
+// the income's amount changes (earlier checks keep the old amount), and checks already saved from this date on are updated too, except ones with transfers marked sent.
+let ppAsk='';
+function ppMsg(t,c){$('pcPlanMsg').textContent=t||'';$('pcPlanMsg').className='msg '+(c||'');}
+function ppUnask(){ppAsk='';$('pcPlanSave').textContent='Save plan';$('pcPlanSave').classList.remove('ask');}
+['pcPlanName','pcAuto','pcAmt'].forEach(id=>$(id).addEventListener('input',ppUnask));$('pcRows').addEventListener('input',ppUnask);
+$('pcPlanSave').onclick=async()=>{const name=$('pcPlanName').value.trim()||$('pcPlanName').placeholder||'My plan',{al}=pcRead();
+  if(!Object.keys(al).length){ppMsg('Enter some amounts first.','err');return;}
+  const billId=!$('pcAutoL').hidden&&$('pcAuto').checked&&pcDraft&&pcDraft.src||null,bl=billId&&bills().find(b=>b.id===billId),from=$('pcDate').value||(pcDraft&&pcDraft.date)||todayKey(),key=stab(al);
+  const amt0=num($('pcAmt').value),amt=amt0!=null&&amt0>0?r2(Math.abs(amt0)):null,newAmt=bl&&amt!=null&&Math.abs(amt-(+bl.amount))>0.004;
+  const later=billId?pchecks().filter(c=>c.src===billId&&c.id!==(pcDraft&&pcDraft.id)&&c.date>=from).sort((a,b)=>a.date<b.date?-1:1):[];
+  const locked=later.filter(c=>(c.sent||[]).length),change=later.filter(c=>!(c.sent||[]).length&&(stab(c.alloc||{})!==key||(amt!=null&&Math.abs((+c.amount||0)-amt)>0.004)));
+  const tag=[name,billId,key,amt,change.length].join('|');
+  if((change.length||newAmt)&&ppAsk!==tag){ppAsk=tag;$('pcPlanSave').textContent='Save plan anyway';$('pcPlanSave').classList.add('ask');
+    const parts=[];if(newAmt)parts.push(`every ${bl.name} check from ${fmtDate(from)} on becomes ${f(amt)} (now ${f(+bl.amount)}; earlier checks keep ${f(+bl.amount)})`);
+    if(change.length)parts.push(`${change.length} check${change.length>1?'s':''} you already saved (${fmtDate(change[0].date)}${change.length>1?' to '+fmtDate(change.at(-1).date):''}) ${change.length>1?'change':'changes'} to this ${amt!=null?'amount and ':''}split`);
+    ppMsg(`This plan means ${parts.join(', and ')}.${locked.length?` ${locked.length} with transfers marked sent ${locked.length>1?'stay':'stays'} as ${locked.length>1?'they are':'it is'}.`:''} Tap Save plan anyway to do it.`,'err');return;}
+  ppUnask();
+  if(billId)pplans().forEach(p=>{if(p.billId===billId)p.billId=null;});
+  const same=pplans().find(p=>p.name.toLowerCase()===name.toLowerCase());
+  if(same)Object.assign(same,{alloc:{...al},billId:billId||same.billId||null});else pplans().push({id:'pp'+Date.now().toString(36),name,alloc:{...al},billId});
+  if(newAmt){const t=todayKey(),old=+bl.amount,have=new Set(pchecks().map(c=>c.id));
+    for(const d of occ(bl,addD(t,-45),addD(from,-1))){const id=bl.id+'|'+d;if(!have.has(id))pchecks().push({id,date:d,amount:old,name:bl.name,src:bl.id,alloc:null,sent:[]});}
+    bl.amount=amt;}
+  for(const c of change){c.alloc={...al};if(amt!=null)c.amount=amt;}
+  if(pcDraft&&pcDirty())await pcSave(true);else try{await store.saveSettings();}catch(e){}
+  $('pcPlanName').value='';ppMsg('');$('pcPlanBox').open=false;
+  pcMsg(`${same?'Updated':'Saved'} plan "${name}".${billId?` Every ${bl?bl.name+' ':''}check from ${fmtDate(from)} on uses it${amt!=null&&bl?` (${f(amt)})`:''}${change.length?`, including ${change.length} you had saved`:''}${locked.length?`, except ${locked.length} with transfers marked sent`:''}.`:''}`,'ok');$('pcMsg').scrollIntoView({behavior:'smooth',block:'center'});renderAll();};
 $('payPlanList').addEventListener('click',async ev=>{const b=ev.target.closest('[data-ppdel]');if(!b)return;if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tap again to delete';return;}
   S.payPlans=pplans().filter(p=>p.id!==b.dataset.ppdel);try{await store.saveSettings();}catch(e){}renderPay();});
 
