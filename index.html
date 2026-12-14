@@ -529,7 +529,7 @@ body.typing .pcsum{bottom:8px}
   </details>
 
   <p class="where" id="whereNote">No account sign-in, no bank connection, no ads. Your numbers stay on this device.</p>
-  <p class="ver" id="verNote" data-tab="more">Version 5.0</p>
+  <p class="ver" id="verNote" data-tab="more">Version 5.1</p>
 </div></main>
 <nav class="tabbar" id="tabbar" hidden aria-label="Sections"><button type="button" data-go="home"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i>Home</button><button type="button" data-go="cal"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i>Calendar</button><button type="button" data-go="debt"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></i>Debt</button><button type="button" data-go="more"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></i>More</button></nav>
 <button class="totop" type="button" id="toTop" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -1438,7 +1438,7 @@ function pcSum(){const {al,sent}=pcRead(),amt=num($('pcAmt').value)||0,a=r2(asum
   $('pcRows').querySelectorAll('.pcr').forEach(r=>r.classList.toggle('zero',!num(r.querySelector('input').value)));}
 let pcBase='';const pcSnap=()=>JSON.stringify([$('pcDate').value,num($('pcAmt').value),keyed(pcRead().al)]);
 const pcDirty=()=>!!pcOpen&&!$('pcEd').hidden&&pcSnap()!==pcBase;
-function pcEdit(c){if(pcDirty()&&pcOpen!==c.id)pcSave(true);pcOpen=c.id;pcDraft=c;$('pcEd').hidden=false;$('pcTitle').textContent=`${c.name} · ${fmtDate(c.date)}`;$('pcDate').value=c.date;$('pcAmt').value=c.amount?(+c.amount).toFixed(2):'';
+function pcEdit(c){if(pcOpen&&pcOpen!==c.id&&!$('pcEd').hidden&&$('pcMvAmt').value.trim()&&!pcMvPending())return;$('pcMvAmt').value='';if(pcDirty()&&pcOpen!==c.id)pcSave(true);pcOpen=c.id;pcDraft=c;$('pcEd').hidden=false;$('pcTitle').textContent=`${c.name} · ${fmtDate(c.date)}`;$('pcDate').value=c.date;$('pcAmt').value=c.amount?(+c.amount).toFixed(2):'';
   const ap=!c.alloc&&autoPlan(c);pcRows(c.alloc||(ap&&ap.alloc)||{},c.sent||[]);pcMsg(ap?`Filled from your "${ap.name}" plan. Change anything, then Save.`:'');
   $('pcDel').textContent=c.src?'Reset to blank':'Delete';$('pcDel').hidden=!pchecks().some(x=>x.id===c.id);
   const b=c.src&&bills().find(x=>x.id===c.src);$('pcAutoL').hidden=!b;if(b)$('pcAutoT').textContent=`Use it for every ${b.name} check`;$('pcAuto').checked=!!b;$('pcPlanName').value='';$('pcPlanBox').open=false;ppMsg('');ppUnask();
@@ -1447,7 +1447,7 @@ $('payList').addEventListener('click',ev=>{const b=ev.target.closest('[data-pc]'
 document.addEventListener('click',ev=>{if(ev.target.id==='payGoBills'){$('billsBox').open=true;$('billsBox').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('bName').focus(),400);}});
 $('payMore').onclick=()=>{pcMoreN+=6;renderPay();};
 $('payAdd').onclick=()=>pcEdit({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),date:todayKey(),amount:0,name:'Paycheck',src:null,alloc:{},sent:[]});
-$('pcClose').onclick=()=>{if(pcDirty())pcSave(true);$('pcEd').hidden=true;pcOpen=null;renderPay();};
+$('pcClose').onclick=()=>{if(!pcMvPending())return;if(pcDirty())pcSave(true);$('pcEd').hidden=true;pcOpen=null;renderPay();};
 $('pcRows').addEventListener('input',pcSum);$('pcAmt').addEventListener('input',pcSum);
 $('pcRows').addEventListener('click',ev=>{const b=ev.target.closest('.sent');if(!b)return;b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));pcSum();pcSave(true);});
 $('pcPlan').onchange=()=>{const p=pplans().find(x=>x.id===$('pcPlan').value);$('pcPlan').value='';if(!p)return;pcRows(p.alloc,pcRead().sent);pcMsg(`Filled from "${p.name}". Save to keep it.`);};
@@ -1470,7 +1470,8 @@ async function pcSave(quiet){const c=pcDraft;if(!c)return;const amt=num($('pcAmt
   pcDraft=rec;pcBase=pcSnap();$('pcDel').hidden=false;try{await store.saveSettings();}catch(e){}
   if(!quiet){const left=r2(rec.amount-asum(al));pcMsg(Math.abs(left)<0.005?'Saved. Every dollar has a job.':left>0?`Saved. ${f(left)} still unassigned.`:`Saved, but that's ${f(-left)} more than the check.`,Math.abs(left)<0.005?'ok':'err');}
   renderPay();}
-$('pcSave').onclick=()=>pcSave(false);
+function pcMvPending(){if(!$('pcMvAmt').value.trim())return true;$('pcMv').onclick();return !$('pcMvAmt').value.trim();}
+$('pcSave').onclick=()=>{if(!pcMvPending())return;pcSave(false);};
 $('pcAllSent').onclick=()=>{$('pcRows').querySelectorAll('.pcr').forEach(r=>{if(num(r.querySelector('input').value))r.querySelector('.sent').setAttribute('aria-pressed','true');});pcSum();pcSave(true);pcMsg('Marked every transfer sent.','ok');};
 $('pcDel').onclick=async ev=>{const b=ev.target;if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tap again';return;}b.dataset.confirm='';
   S.paychecks=pchecks().filter(x=>x.id!==pcOpen);try{await store.saveSettings();}catch(e){}$('pcEd').hidden=true;pcOpen=null;renderPay();};
@@ -1480,7 +1481,7 @@ let ppAsk='';
 function ppMsg(t,c){$('pcPlanMsg').textContent=t||'';$('pcPlanMsg').className='msg '+(c||'');}
 function ppUnask(){ppAsk='';$('pcPlanSave').textContent='Save plan';$('pcPlanSave').classList.remove('ask');}
 ['pcPlanName','pcAuto','pcAmt'].forEach(id=>$(id).addEventListener('input',ppUnask));$('pcRows').addEventListener('input',ppUnask);
-$('pcPlanSave').onclick=async()=>{const name=$('pcPlanName').value.trim()||$('pcPlanName').placeholder||'My plan',{al}=pcRead();
+$('pcPlanSave').onclick=async()=>{if(!pcMvPending()){ppMsg('Fix the move above first.','err');return;}const name=$('pcPlanName').value.trim()||$('pcPlanName').placeholder||'My plan',{al}=pcRead();
   if(!Object.keys(al).length){ppMsg('Enter some amounts first.','err');return;}
   const billId=!$('pcAutoL').hidden&&$('pcAuto').checked&&pcDraft&&pcDraft.src||null,bl=billId&&bills().find(b=>b.id===billId),from=$('pcDate').value||(pcDraft&&pcDraft.date)||todayKey(),key=stab(al);
   const amt0=num($('pcAmt').value),amt=amt0!=null&&amt0>0?r2(Math.abs(amt0)):null,newAmt=bl&&amt!=null&&Math.abs(amt-(+bl.amount))>0.004;
