@@ -529,7 +529,7 @@ body.typing .pcsum{bottom:8px}
   </details>
 
   <p class="where" id="whereNote">No account sign-in, no bank connection, no ads. Your numbers stay on this device.</p>
-  <p class="ver" id="verNote" data-tab="more">Version 5.2</p>
+  <p class="ver" id="verNote" data-tab="more">Version 5.3</p>
 </div></main>
 <nav class="tabbar" id="tabbar" hidden aria-label="Sections"><button type="button" data-go="home"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i>Home</button><button type="button" data-go="cal"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i>Calendar</button><button type="button" data-go="debt"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></i>Debt</button><button type="button" data-go="more"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></i>More</button></nav>
 <button class="totop" type="button" id="toTop" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -1426,7 +1426,7 @@ function renderPay(){renderPg();const card=$('payCard');card.hidden=!S.accounts.
     :`<div class="empty"><b>No paychecks yet</b><p>${inc?'No paychecks in the next 4 months.':'Add your paycheck in <button class="x" type="button" id="payGoBills" style="padding:0;min-height:0;font-size:inherit">Bills and income</button> (above) as Income (money in) and it shows up here each payday. Or add a one-off paycheck below.'}</p></div>`;
   $('payMore').hidden=L.length<=pcMoreN;
   $('payPlans').hidden=!pplans().length;
-  $('payPlanList').innerHTML=pplans().map(p=>{const b=p.billId&&bills().find(x=>x.id===p.billId);return `<div class="bi"><div><span>${esc(p.name)}</span><small>${f(asum(p.alloc))} across ${Object.values(p.alloc).filter(v=>+v>0).length} accounts${b?' · used for every '+esc(b.name)+' check':''}</small></div><b></b><div class="acts"><button class="x" type="button" data-ppdel="${esc(p.id)}">Delete plan</button></div></div>`;}).join('');
+  $('payPlanList').innerHTML=pplans().map(p=>{const b=p.billId&&bills().find(x=>x.id===p.billId);return `<div class="bi"><div><span>${esc(p.name)}</span><small>${f(asum(p.alloc))} across ${Object.values(p.alloc).filter(v=>+v>0).length} accounts${b?' · used for every '+esc(b.name)+' check':''}</small></div><b></b><div class="acts"><select data-ppuse="${esc(p.id)}" aria-label="Use ${esc(p.name)} for every check of"><option value="">Not used automatically</option>${bills().filter(x=>x.type==='income'&&!x.paused).map(x=>`<option value="${esc(x.id)}"${x.id===p.billId?' selected':''}>Use for every ${esc(x.name)} check</option>`).join('')}</select><button class="x" type="button" data-ppdel="${esc(p.id)}">Delete plan</button></div></div>`;}).join('')+'<p class="msg" id="ppUseMsg" role="status"></p>';
   $('pcPlan').innerHTML='<option value="">Fill from a saved plan…</option>'+pplans().map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${f(asum(p.alloc))})</option>`).join('');
   if(pcOpen&&!$('pcEd').hidden)pcSum();}
 function pcMsg(t,c){$('pcMsg').textContent=t||'';$('pcMsg').className='msg '+(c||'');}
@@ -1505,6 +1505,11 @@ $('pcPlanSave').onclick=async()=>{if(!pcMvPending()){ppMsg('Fix the move above f
   if(pcDraft&&pcDirty())await pcSave(true);else try{await store.saveSettings();}catch(e){}
   $('pcPlanName').value='';ppMsg('');$('pcPlanBox').open=false;
   pcMsg(`${same?'Updated':'Saved'} plan "${name}".${billId?` Every ${bl?bl.name+' ':''}check from ${fmtDate(from)} on uses it${amt!=null&&bl?` (${f(amt)})`:''}${change.length?`, including ${change.length} you had saved`:''}${locked.length?`, except ${locked.length} with transfers marked sent`:''}.`:''}`,'ok');$('pcMsg').scrollIntoView({behavior:'smooth',block:'center'});renderAll();};
+// 5.3: link a saved plan to any income from the Saved plans list; checks of that income you haven't saved yet use it
+$('payPlanList').addEventListener('change',async ev=>{const sel=ev.target.closest('[data-ppuse]');if(!sel)return;const p=pplans().find(x=>x.id===sel.dataset.ppuse);if(!p)return;const bid=sel.value||null;
+  if(bid)pplans().forEach(x=>{if(x.billId===bid)x.billId=null;});p.billId=bid;try{await store.saveSettings();}catch(e){}renderAll();
+  const b=bid&&bills().find(x=>x.id===bid),kept=bid?pchecks().filter(c=>c.src===bid&&c.date>=todayKey()&&c.alloc&&Object.keys(c.alloc).length).length:0,m=$('ppUseMsg');
+  if(m){m.className='msg ok';m.textContent=b?`Every ${b.name} check now uses "${p.name}".${kept?` ${kept} check${kept>1?'s':''} you already planned by hand keep${kept>1?'':'s'} ${kept>1?'their':'its'} own split.`:''}`:`"${p.name}" is no longer used automatically.`;}});
 $('payPlanList').addEventListener('click',async ev=>{const b=ev.target.closest('[data-ppdel]');if(!b)return;if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tap again to delete';return;}
   S.payPlans=pplans().filter(p=>p.id!==b.dataset.ppdel);try{await store.saveSettings();}catch(e){}renderPay();});
 
