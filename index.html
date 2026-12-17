@@ -529,7 +529,7 @@ body.typing .pcsum{bottom:8px}
   </details>
 
   <p class="where" id="whereNote">No account sign-in, no bank connection, no ads. Your numbers stay on this device.</p>
-  <p class="ver" id="verNote" data-tab="more">Version 5.3</p>
+  <p class="ver" id="verNote" data-tab="more">Version 5.4</p>
 </div></main>
 <nav class="tabbar" id="tabbar" hidden aria-label="Sections"><button type="button" data-go="home"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i>Home</button><button type="button" data-go="cal"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i>Calendar</button><button type="button" data-go="debt"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></i>Debt</button><button type="button" data-go="more"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></i>More</button></nav>
 <button class="totop" type="button" id="toTop" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -1395,7 +1395,8 @@ const asum=o=>Object.values(o||{}).reduce((a,v)=>a+(+v||0),0);
 const r2=v=>Math.round(v*100)/100;
 let pcOpen=null,pcMoreN=6,pcDraft=null;
 // upcoming checks: income bills from 14 days back to 4 months ahead, plus saved one-offs
-function pcList(){const t=todayKey(),from=addD(t,-14),to=addD(t,124),saved=new Map(pchecks().map(c=>[c.id,c])),out=[];
+// 5.4: two years ahead (was about four months), still shown 6 at a time with Show more
+function pcList(){const t=todayKey(),from=addD(t,-14),to=addD(t,730),saved=new Map(pchecks().map(c=>[c.id,c])),out=[];
   for(const b of bills())if(b.type==='income'&&!b.paused)for(const d of occ(b,from,to)){const id=b.id+'|'+d,c=saved.get(id);saved.delete(id);
     out.push(c||{id,date:d,amount:+b.amount,name:b.name,src:b.id,alloc:null,sent:[]});}
   for(const c of saved.values())if(c.date>=addD(t,-45)&&pcLive(c))out.push(c);
