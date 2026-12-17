@@ -529,7 +529,7 @@ body.typing .pcsum{bottom:8px}
   </details>
 
   <p class="where" id="whereNote">No account sign-in, no bank connection, no ads. Your numbers stay on this device.</p>
-  <p class="ver" id="verNote" data-tab="more">Version 5.1</p>
+  <p class="ver" id="verNote" data-tab="more">Version 5.2</p>
 </div></main>
 <nav class="tabbar" id="tabbar" hidden aria-label="Sections"><button type="button" data-go="home"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i>Home</button><button type="button" data-go="cal"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i>Calendar</button><button type="button" data-go="debt"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></i>Debt</button><button type="button" data-go="more"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></i>More</button></nav>
 <button class="totop" type="button" id="toTop" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -852,7 +852,7 @@ $('bList').addEventListener('click',async ev=>{const ed=ev.target.closest('[data
   if(ed){const bl=bills().find(b=>b.id===ed.dataset.bed);if(!bl)return;editId=bl.id;$('bName').value=bl.name;$('bAmt').value=(+bl.amount).toFixed(2);$('bType').value=bl.type;$('bFreq').value=bl.freq;$('bStart').value=bl.start;$('bEnd').value=bl.end||'';
     if(S.accounts.includes(bl.account))$('bAcct').value=bl.account;$('bDebt').value=bl.debtId&&debts().some(d=>d.id===bl.debtId)?bl.debtId:'';$('bSave').textContent='Save changes';$('bCancel').hidden=false;bMsg('Editing '+bl.name+'.');$('bForm').scrollIntoView({behavior:'smooth',block:'center'});return;}
   if(pa){const bl=bills().find(b=>b.id===pa.dataset.bpa);if(!bl)return;bl.paused=!bl.paused;}
-  else if(dl){if(dl.dataset.confirm!=='1'){dl.dataset.confirm='1';dl.textContent='Tap again to delete';return;}S.bills=bills().filter(b=>b.id!==dl.dataset.bdel);if(editId===dl.dataset.bdel)resetBForm();}
+  else if(dl){if(dl.dataset.confirm!=='1'){dl.dataset.confirm='1';dl.textContent='Tap again to delete';return;}S.bills=bills().filter(b=>b.id!==dl.dataset.bdel);S.paychecks=pchecks().filter(c=>c.src!==dl.dataset.bdel);if(pcDraft&&pcDraft.src===dl.dataset.bdel){$('pcEd').hidden=true;pcOpen=null;}if(editId===dl.dataset.bdel)resetBForm();}
   else return;
   try{await store.saveSettings();}catch(e){}renderBills();renderDebts();renderCal();renderHome();renderPay();renderCov();});
 $('cal').addEventListener('click',ev=>{const b=ev.target.closest('[data-day]');if(!b)return;selDate=b.dataset.day;renderCal();});
@@ -1258,9 +1258,11 @@ async function makeReport(){const R=repRange();if(!R){repMsg('Pick a start and e
   const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);font(8,'normal','mut');tx('Made with Money Tracker from balances entered by hand.',M,H-24);tx(`Page ${i} of ${n}`,W-M,H-24,{align:'right'});}
   return {doc,name:`money-report-${R.month?R.from.slice(0,7):R.from+'-to-'+R.to}.pdf`};}
 // paychecks between two dates for the report, with auto plans filled in
+// 5.2: a saved check whose income was deleted or paused is hidden (deleting the income also removes its saved checks)
+const pcLive=c=>!c.src||bills().some(b=>b.id===c.src&&b.type==='income'&&!b.paused);
 function pcRange(from,to){const saved=new Map(pchecks().map(c=>[c.id,c])),out=[];
   for(const b of bills())if(b.type==='income'&&!b.paused)for(const d of occ(b,from,to)){const id=b.id+'|'+d;if(saved.has(id))continue;const p=pplans().find(x=>x.billId===b.id);out.push({date:d,amount:+b.amount,name:b.name,al:p?p.alloc:null,sent:[],planned:p?p.name:''});}
-  for(const c of pchecks())if(c.date>=from&&c.date<=to)out.push({date:c.date,amount:+c.amount||0,name:c.name||(c.src&&(bills().find(b=>b.id===c.src)||{}).name)||'Paycheck',al:c.alloc,sent:c.sent||[],planned:''});
+  for(const c of pchecks())if(c.date>=from&&c.date<=to&&pcLive(c))out.push({date:c.date,amount:+c.amount||0,name:c.name||(c.src&&(bills().find(b=>b.id===c.src)||{}).name)||'Paycheck',al:c.alloc,sent:c.sent||[],planned:''});
   return out.sort((a,b)=>a.date<b.date?-1:1);}
 // bills and income in the month (or 30 days) after the report
 function repNext(R){const a=addD(R.to,1),d=pd(a),b=R.month?ymd(new Date(d.getFullYear(),d.getMonth()+1,0)):addD(a,30);const m=billDays(a,b),rows=[];
@@ -1396,7 +1398,7 @@ let pcOpen=null,pcMoreN=6,pcDraft=null;
 function pcList(){const t=todayKey(),from=addD(t,-14),to=addD(t,124),saved=new Map(pchecks().map(c=>[c.id,c])),out=[];
   for(const b of bills())if(b.type==='income'&&!b.paused)for(const d of occ(b,from,to)){const id=b.id+'|'+d,c=saved.get(id);saved.delete(id);
     out.push(c||{id,date:d,amount:+b.amount,name:b.name,src:b.id,alloc:null,sent:[]});}
-  for(const c of saved.values())if(c.date>=addD(t,-45))out.push(c);
+  for(const c of saved.values())if(c.date>=addD(t,-45)&&pcLive(c))out.push(c);
   return out.map(c=>({...c,name:c.name||(c.src&&(bills().find(b=>b.id===c.src)||{}).name)||'Paycheck'})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)
     .filter(c=>c.date>=t||!(c.alloc&&Object.keys(c.alloc).filter(k=>+c.alloc[k]>0).every(k=>(c.sent||[]).includes(k))));}
 const autoPlan=c=>c.src?pplans().find(p=>p.billId===c.src):null;
@@ -1548,7 +1550,7 @@ function renderCov(){const c=coverage(),card=$('covCard');card.hidden=!S.account
 /* ---------- spending trends ---------- */
 function trendFor(m){const s=list(),m0=m+'-01',[y,mo]=m.split('-').map(Number),m1=ymd(new Date(y,mo,0));
   const st=s.filter(e=>e.date<m0).at(-1)||s.find(e=>e.date>=m0&&e.date<=m1),en=s.filter(e=>e.date<=m1&&e.date>=m0).at(-1);if(!st||!en||st===en)return null;
-  const tin={};for(const c of pchecks())if(c.date>st.date&&c.date<=en.date)for(const[k,v]of Object.entries(c.alloc||{}))tin[k]=(tin[k]||0)+(+v||0);
+  const tin={};for(const c of pchecks())if(c.date>st.date&&c.date<=en.date&&pcLive(c))for(const[k,v]of Object.entries(c.alloc||{}))tin[k]=(tin[k]||0)+(+v||0);
   const names=[...new Set([...S.accounts,...Object.keys(en.balances)])].filter(a=>st.balances[a]!=null||en.balances[a]!=null);
   const rows=names.map(a=>{const s0=+st.balances[a]||0,e0=+en.balances[a]||0,i=tin[a]||0;return {a,s0,e0,net:e0-s0,tin:i,used:s0+i-e0};});
   return {st,en,rows,hasT:Object.keys(tin).length>0};}
