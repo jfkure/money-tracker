@@ -88,6 +88,28 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 .bform .f input,.bform .f select{width:100%}
 .upc td.low{color:var(--gold)}
 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.est{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:6px;background:rgba(255,210,122,.15);color:var(--gold);vertical-align:2px;white-space:nowrap}
+.rhero{display:grid;gap:4px;background:linear-gradient(160deg,#3a1f3f,var(--panel));border:1px solid var(--rule);border-radius:12px;padding:16px}
+.rhero small{color:var(--mut);font-size:13px}.rhero b{font-size:34px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tl{display:grid;margin:0;padding:0;list-style:none}
+.tl li{display:grid;grid-template-columns:78px 14px 1fr;gap:8px;align-items:start;font-size:14px;padding:6px 0}
+.tl li time{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.tl li i{width:10px;height:10px;border-radius:50%;background:var(--dusk);margin-top:6px}
+.tl li.me i{background:var(--rose)}.tl li.now i{background:var(--up)}
+.tl li small{display:block;color:var(--mut);font-size:12px}
+.steps{display:flex;gap:4px;align-items:end;height:56px;margin-top:18px}
+.steps div{flex:1;background:rgba(255,143,163,.25);border-radius:4px 4px 0 0;position:relative}
+.steps div.on{background:var(--rose)}
+.steps div span{position:absolute;top:-17px;left:0;right:0;text-align:center;font-size:11px;color:var(--mut)}
+.stepl{display:flex;gap:4px;font-size:11px;color:var(--mut)}.stepl span{flex:1;text-align:center}
+.bbar{height:10px;border-radius:5px;background:var(--bg);display:flex;overflow:hidden;border:1px solid var(--rule);margin:8px 0 2px}
+.bbar i{display:block;height:100%}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.miss{border:1px dashed var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut)}
+.miss.ok{border:1px solid var(--rule)}
+#benCard .bi>b small{display:block}
+#benCard .kp em,#retCard .kp em{display:block;font-style:normal}
+#retBody,#benCov,#benWork,#benOwn{display:grid;gap:12px}#benCov:empty,#benWork:empty,#benOwn:empty{display:none}
 .kp div{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
 .kp span{display:block;font-size:13px;color:var(--mut)}
 .kp b{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -236,7 +258,7 @@ body.tabs .top{flex-wrap:nowrap;align-items:end}
 .anim{animation:rise .38s var(--ease) both}
 @media(prefers-reduced-motion:reduce){.anim{animation:none}.hbar i{transition:none}}
 /* hide balances */
-.hideAmt :is(#calPay,#pcMove,#goalPace,#covList,#trList,#trSub,#covSub,#pgAccts,#payList,.pcr label,#pcSum,#pcAmt,#pcPlan,#payPlanList,#pcMsg,#pcTitle,.bi>div:first-child,.lb li>span:first-child,.plg li>span,#tkForm label,.fl label,.st,#hGoal>span,.upc td,#accList input,#goalAcct,#bAcct,#bDebt,#dList,#jobKp,.pie,.plg .pnote,.kp div>span:nth-of-type(n+2),.hero-total,.hstat b,.hstat small,.cal .day .bl,.pill,#hSpark,.kp b,.kp em,.lb b,.total b,#tkTotalD,td.n,.bi b,.plg em,.plg b,.dif,.fig svg,.cal .day .amt,#goalTitle,.in input,#totSub,#pieSub,#tdSub,#nwSub,#debtSub,#debtChips,#lbSub,#dtiBox,#jList .raises,#jobSub,.bi small,.detail,#calDetail,.upc td:nth-child(n+3)){filter:blur(7px);transition:filter .2s}
+.hideAmt :is(#calPay,#pcMove,#goalPace,#covList,#trList,#trSub,#covSub,#pgAccts,#payList,.pcr label,#pcSum,#pcAmt,#pcPlan,#payPlanList,#pcMsg,#pcTitle,.bi>div:first-child,.lb li>span:first-child,.plg li>span,#tkForm label,.fl label,.st,#hGoal>span,.upc td,#accList input,#goalAcct,#bAcct,#bDebt,#dList,#jobKp,.pie,.plg .pnote,.kp div>span:nth-of-type(n+2),.hero-total,.hstat b,.hstat small,.cal .day .bl,.pill,#hSpark,.kp b,.kp em,.lb b,.total b,#tkTotalD,td.n,.bi b,.plg em,.plg b,.dif,.fig svg,.cal .day .amt,#goalTitle,.in input,#totSub,#pieSub,#tdSub,#nwSub,#debtSub,#debtChips,#lbSub,#dtiBox,#jList .raises,#jobSub,.bi small,.rhero b,.rfig svg,.steps span,.tl small,#benSub,.miss b,.detail,#calDetail,.upc td:nth-child(n+3)){filter:blur(7px);transition:filter .2s}
 .hideAmt .in input:focus,.hideAmt #accList input:focus{filter:none}
 .cal{touch-action:pan-y}
 .cal.swl{animation:swl .25s var(--ease)}.cal.swr{animation:swr .25s var(--ease)}
@@ -403,6 +425,78 @@ body.typing .pcsum{bottom:8px}
     </details>
   </section>
 
+  <section class="card" id="benCard" hidden>
+    <h3>Benefits and insurance<small id="benSub">Work plans taken out of your pay, and policies you pay yourself</small></h3>
+    <div class="kp" id="benKp"></div>
+    <div id="benCov"></div>
+    <div id="benWork"></div>
+    <div id="benOwn"></div>
+    <details id="benFormBox"><summary id="benFormSum">Add a benefit or policy</summary>
+      <div style="display:grid;gap:12px;margin-top:4px">
+      <div class="form">
+        <div class="f"><label for="beSrc">Where it comes from</label><select id="beSrc"><option value="work">Through work (from your pay)</option><option value="own">My own policy (I pay it)</option></select></div>
+        <div class="f"><label for="beKind">Kind</label><select id="beKind"><option value="medical">Medical</option><option value="dental">Dental</option><option value="vision">Vision</option><option value="life">Life insurance</option><option value="disability">Disability</option><option value="other">Other</option></select></div>
+        <div class="f"><label for="beName">Name</label><input type="text" id="beName" maxlength="40" placeholder="Dental"></div>
+        <div class="f"><label for="beDet">Plan or details</label><input type="text" id="beDet" maxlength="90" placeholder="Premium dental, family"></div>
+        <div class="f"><label for="beAmt">Cost</label><div class="in"><span>$</span><input id="beAmt" type="text" inputmode="decimal" placeholder="73.24" autocomplete="off"></div></div>
+        <div class="f"><label for="bePer">How often</label><select id="bePer"><option value="month">Every month</option><option value="quarter">Every 3 months</option><option value="year">Every year</option></select></div>
+        <div class="f"><label for="beWho">Who it covers</label><input type="text" id="beWho" maxlength="30" placeholder="You"></div>
+        <div class="f"><label for="beCov">Coverage amount (optional)</label><div class="in"><span>$</span><input id="beCov" type="text" inputmode="decimal" placeholder="121,000" autocomplete="off"></div></div>
+        <div class="f"><label for="beCovPer">Coverage is</label><select id="beCovPer"><option value="once">A lump sum</option><option value="month">Paid each month</option></select></div>
+        <div class="f"><label for="beWho2">Also covers (optional)</label><input type="text" id="beWho2" maxlength="30" placeholder="Child"></div>
+        <div class="f"><label for="beCov2">Their coverage</label><div class="in"><span>$</span><input id="beCov2" type="text" inputmode="decimal" placeholder="10,000" autocomplete="off"></div></div>
+        <div class="f"><label for="beStart">Started on</label><input type="date" id="beStart"></div>
+        <div class="f beOwn"><label for="beCo">Company</label><input type="text" id="beCo" maxlength="40" placeholder="Insurance company"></div>
+        <div class="f beOwn"><label for="beNum">Policy number (last 4)</label><input type="text" id="beNum" maxlength="8" inputmode="numeric" placeholder="1234"></div>
+        <div class="f beOwn"><label for="beBen">Beneficiary</label><input type="text" id="beBen" maxlength="50" placeholder="Spouse"></div>
+        <div class="f beOwn"><label for="beBill">Paid by this bill</label><select id="beBill"></select></div>
+        <div class="f" style="grid-column:1/-1"><label for="beNote">Notes</label><input type="text" id="beNote" maxlength="140" placeholder="Waiver of premium"></div>
+      </div>
+      <div class="bar"><button class="btn" type="button" id="beSave">Add</button><button class="btn ghost" type="button" id="beCancel" hidden>Cancel</button><span class="msg" id="beMsg" role="status"></span></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="card" id="retCard" hidden>
+    <h3>Retirement<small id="retSub">See what your 401k and Social Security could pay you</small></h3>
+    <div id="retBody"></div>
+    <details id="retFormBox"><summary>Your retirement details</summary>
+      <div style="display:grid;gap:12px;margin-top:4px">
+      <div class="form">
+        <div class="f"><label for="rBirth">Your birthday</label><input type="date" id="rBirth"></div>
+        <div class="f"><label for="rAge">Retire at age</label><input type="text" id="rAge" inputmode="numeric" placeholder="67"></div>
+        <div class="f"><label for="rAcct">Your 401k account</label><select id="rAcct"></select></div>
+        <div class="f"><label for="rPct">You put in now</label><div class="in"><input id="rPct" type="text" inputmode="decimal" placeholder="5"><span>%</span></div></div>
+        <div class="f"><label for="rStep">Goes up each year by</label><div class="in"><input id="rStep" type="text" inputmode="decimal" placeholder="1"><span>%</span></div></div>
+        <div class="f"><label for="rStepMo">Goes up in</label><select id="rStepMo"></select></div>
+        <div class="f"><label for="rCap">Up to</label><div class="in"><input id="rCap" type="text" inputmode="decimal" placeholder="10"><span>%</span></div></div>
+        <div class="f"><label for="rMatch">Employer match</label><div class="in"><input id="rMatch" type="text" inputmode="decimal" placeholder="4"><span>%</span></div></div>
+        <div class="f"><label><input type="checkbox" id="rMatchEst"> The match is a guess</label></div>
+        <div class="f"><label for="rSal">Salary if no job is entered</label><div class="in"><span>$</span><input id="rSal" type="text" inputmode="decimal" placeholder="60,000" autocomplete="off"></div></div>
+        <div class="f"><label for="rGrowth">Growth per year</label><div class="in"><input id="rGrowth" type="text" inputmode="decimal" placeholder="7"><span>%</span></div></div>
+        <div class="f"><label for="rDraw">Take out per year</label><div class="in"><input id="rDraw" type="text" inputmode="decimal" placeholder="4"><span>%</span></div></div>
+        <div class="f"><label for="rInfl">Prices rise per year</label><div class="in"><input id="rInfl" type="text" inputmode="decimal" placeholder="2.5"><span>%</span></div></div>
+        <div class="f"><label for="rSS">Your Social Security a month</label><div class="in"><span>$</span><input id="rSS" type="text" inputmode="decimal" placeholder="2,000" autocomplete="off"></div></div>
+        <div class="f"><label for="rSpName">Spouse's name (optional)</label><input type="text" id="rSpName" maxlength="30" placeholder="Spouse"></div>
+        <div class="f"><label for="rSpBirth">Spouse's birthday</label><input type="date" id="rSpBirth"></div>
+        <div class="f"><label for="rSpSS">Spouse's Social Security a month</label><div class="in"><span>$</span><input id="rSpSS" type="text" inputmode="decimal" placeholder="1,000" autocomplete="off"></div></div>
+        <div class="f"><label for="rSpKind">That amount is</label><select id="rSpKind"><option value="spousal">Spousal, starts when you file</option><option value="own">Their own, starts at their full age</option></select></div>
+      </div>
+      <p class="note">Social Security amounts are in today's dollars. Find yours at ssa.gov/myaccount.</p>
+      <div class="bar"><button class="btn" type="button" id="rSave">Save</button><span class="msg" id="rMsg" role="status"></span></div>
+      <h3 style="font-size:15px;margin-top:6px">Family events<small>Shown on your timeline and chart</small></h3>
+      <div class="bills-list" id="rEvList"></div>
+      <div class="form">
+        <div class="f"><label for="rEvLabel">What happens</label><input type="text" id="rEvLabel" maxlength="50" placeholder="Child turns 18"></div>
+        <div class="f"><label for="rEvDate">When</label><input type="date" id="rEvDate"></div>
+        <div class="f"><label for="rEvEnd">Until (optional)</label><input type="date" id="rEvEnd"></div>
+        <div class="f"><label for="rEvNote">Note (optional)</label><input type="text" id="rEvNote" maxlength="60" placeholder=""></div>
+      </div>
+      <div class="bar"><button class="btn ghost" type="button" id="rEvAdd">Add event</button><span class="msg" id="rEvMsg" role="status"></span></div>
+      </div>
+    </details>
+  </section>
+
   <section class="card" id="scoreCard" hidden>
     <h3>Credit score<small id="scSub">Log your score whenever you check it</small></h3>
     <div class="kp sc" id="scKp"></div>
@@ -529,7 +623,7 @@ body.typing .pcsum{bottom:8px}
   </details>
 
   <p class="where" id="whereNote">No account sign-in, no bank connection, no ads. Your numbers stay on this device.</p>
-  <p class="ver" id="verNote" data-tab="more">Version 5.5</p>
+  <p class="ver" id="verNote" data-tab="more">Version 5.6</p>
 </div></main>
 <nav class="tabbar" id="tabbar" hidden aria-label="Sections"><button type="button" data-go="home"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i>Home</button><button type="button" data-go="cal"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i>Calendar</button><button type="button" data-go="debt"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></i>Debt</button><button type="button" data-go="more"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></i>More</button></nav>
 <button class="totop" type="button" id="toTop" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -590,7 +684,7 @@ let S={accounts:[],goal:null,calFilter:null,demo:false},E={};
 let HLC=0;function nowT(){HLC=Math.max(Date.now(),HLC+1);return HLC;}
 function seeStamps(s,e){let m=HLC;const v=x=>{x=+x||0;if(x>m)m=x;};s=s||{};
   for(const k of['_ks','_ac','_tomb','_del'])for(const x of Object.values(s[k]||{}))v(x);v(s._uit);v(s._gen&&s._gen.at);
-  for(const k of['bills','paychecks','payPlans','payGroups','debts','jobs','scores'])if(Array.isArray(s[k]))for(const x of s[k])v(x&&x._t);
+  for(const k of['bills','paychecks','payPlans','payGroups','debts','jobs','scores','benefits'])if(Array.isArray(s[k]))for(const x of s[k])v(x&&x._t);
   for(const x of Object.values(e||{}))v(x&&x.savedAt);HLC=Math.min(m,Date.now()+400*864e5);}
 
 /* ---------- storage: device (app/PWA) or the viewer's private space (claude.ai page) ---------- */
@@ -661,6 +755,8 @@ $('wDemo').onclick=async()=>{
   S.payPlans=[{id:'dp1',name:'Every 2 weeks',billId:'db1',alloc:{Checking:1350,Savings:200,'Emergency fund':200,Investments:100}}];S.paychecks=[];
   S.scores=[{id:'ds1',date:k(-60),bureau:'Equifax',score:648,model:'VantageScore 3.0',savedAt:1},{id:'ds2',date:k(-5),bureau:'Equifax',score:671,model:'VantageScore 3.0',savedAt:2},{id:'ds3',date:k(-30),bureau:'Experian',score:690,model:'FICO 8',savedAt:3}];
   S.jobs=[{id:'dj1',employer:'Example Co',title:'Team lead',start:'2023-04-03',end:null,pay:[{date:'2023-04-03',amount:44000,per:'year',hours:null},{date:'2025-04-01',amount:48100,per:'year',hours:null}]}];
+  S.benefits=[{id:'dbe1',src:'work',kind:'medical',name:'Medical',det:'PPO, family',amount:420,per:'month',cov:[],covPer:'once',start:null,co:'',num:'',ben:'',billId:null,note:''},{id:'dbe2',src:'work',kind:'dental',name:'Dental',det:'',amount:38,per:'month',cov:[],covPer:'once',start:null,co:'',num:'',ben:'',billId:null,note:''},{id:'dbe3',src:'work',kind:'life',name:'Basic life',det:'',amount:0,per:'month',cov:[{who:'You',amount:50000}],covPer:'once',start:null,co:'',num:'',ben:'',billId:null,note:''},{id:'dbe4',src:'own',kind:'life',name:'Term life',det:'20-year term',amount:360,per:'year',cov:[{who:'You',amount:250000}],covPer:'once',start:null,co:'Example Life',num:'',ben:'Spouse',billId:null,note:''}];
+  S.retire={birth:'1990-05-10',age:67,account:'Investments',pct:5,step:1,stepMo:1,cap:8,match:3,matchEst:false,growth:7,draw:4,infl:2.5,ss:2100,spName:'',spBirth:null,spSS:0,spKind:'spousal',events:[]};
   S.goal.date=k(150);
   show();buildForm(last().balances);};
 $('demoClear').onclick=async()=>{const old=E;S={accounts:[],goal:null,calFilter:null,demo:false};E={};try{await store.replaceAll(old);}catch(e){}picks=new Set();renderStarter();show();};
@@ -897,7 +993,7 @@ function renderDebts(){const D=debts(),bd=$('bDebt'),bv=bd.value;bd.innerHTML='<
     const plan=po?(po==='never'?'Linked payments don\'t pay it off within 30 years':`Paid off around ${esc(fmtDate(po))} with linked bills · ${f(in90)} in 90 days`):'';
     return `<div class="bi${d.status==='collections'||d.status==='defaulted'?' hot':d.status==='judgment'?' judg':''}"><div><span>${esc(d.name)}</span> <span class="st ${d.status}">${STN[d.status]}</span><small>${sub}</small>${plan?`<small>${plan}</small>`:''}</div><b class="down">${f(+c.balance)}${pv&&dstr(ch)?`<small class="${ch<0?'up':'down'}" style="text-align:right">${dstr(ch)}</small>`:''}</b>
       <div class="acts"><button class="x" type="button" data-ded="${esc(d.id)}">Update or edit</button><button class="x" type="button" data-ddel="${esc(d.id)}">Delete</button></div></div>`;}).join('');
-  renderDebtCharts();renderJobs();}
+  renderDebtCharts();renderJobs();renderBen();renderRet();}
 function renderDebtCharts(){const D=debts(),d0=D.flatMap(d=>dHist(d).map(x=>x.date)).sort()[0]||'',dates=[...new Set([...list().map(e=>e.date),...D.flatMap(d=>dHist(d).map(x=>x.date))])].filter(k=>k>=d0).sort();
   const ok=D.length&&dates.length>1;$('debtCharts').hidden=!ok;if(!ok)return;
   const ent=list(),assetAt=k=>{let v=0;for(const e of ent)if(e.date<=k)v=tot(e.balances);return v;};
@@ -969,6 +1065,160 @@ $('jList').addEventListener('click',async ev=>{const r=ev.target.closest('[data-
   if(r)return open(r.dataset.jraise,'raise');if(ed)return open(ed.dataset.jed,'edit');
   if(dl){if(dl.dataset.confirm!=='1'){dl.dataset.confirm='1';dl.textContent='Tap again to delete';return;}S.jobs=jobs().filter(x=>x.id!==dl.dataset.jdel);if(jEdit===dl.dataset.jdel)resetJForm();try{await store.saveSettings();}catch(e){}renderJobs();return;}
   if(pd_){if(pd_.dataset.confirm!=='1'){pd_.dataset.confirm='1';pd_.textContent='Tap again';return;}const[id,dt]=pd_.dataset.jpdel.split('|'),j=jobs().find(x=>x.id===id);if(!j)return;j.pay=jPays(j).filter(x=>x.date!==dt);try{await store.saveSettings();}catch(e){}renderJobs();}});
+
+/* ---------- benefits and insurance (5.6) ---------- */
+// S.benefits: [{id,src:'work'|'own',kind,name,det,amount,per:'month'|'quarter'|'year',cov:[{who,amount}],covPer:'once'|'month',start,co,num,ben,billId,note}]
+const bens=()=>Array.isArray(S.benefits)?S.benefits:(S.benefits=[]);
+const BKIND={medical:['Medical','#ff8fa3'],dental:['Dental','#ffd27a'],vision:['Vision','#8f7aa8'],life:['Life insurance','#7fb8e6'],disability:['Disability','#9be3b5'],other:['Other','#c9bcd4']};
+const BPER={month:1,quarter:1/3,year:1/12};
+const beMo=b=>(+b.amount||0)*(BPER[b.per]||1);
+const billMo=b=>{const a=+b.amount||0;return b.freq==='biweekly'?a*26/12:b.freq==='weekly'?a*52/12:b.freq==='yearly'?a/12:b.freq==='once'?0:a;};
+const whoLab=w=>/^(you|me)$/i.test(String(w||'').trim())?'you':String(w||'').trim();
+let beEdit=null;
+function beOwnTotal(){const B=bens().filter(b=>b.src==='own'),seen=new Set();let t=0,prem=0;
+  for(const b of B){prem+=beMo(b);const bill=b.billId&&bills().find(x=>x.id===b.billId&&!x.paused);if(bill){if(!seen.has(bill.id)){seen.add(bill.id);t+=billMo(bill);}}else t+=beMo(b);}
+  return{t,prem,bills:[...seen].map(id=>bills().find(x=>x.id===id))};}
+function renderBen(){const c=$('benCard');c.hidden=!S.accounts.length;if(c.hidden)return;
+  const B=bens(),W=B.filter(b=>b.src!=='own'),O=B.filter(b=>b.src==='own'),wt=W.reduce((a,b)=>a+beMo(b),0),ow=beOwnTotal();
+  const t=todayKey(),gross=jobs().filter(j=>jActive(j,t)).reduce((a,j)=>{const p=jCurPay(j,t);return a+(p?annual(p):0);},0)/12;
+  let kp='';if(W.length)kp+=`<div><span>Through work</span><b>${f(wt)}</b><em><span style="color:var(--mut)">${f(wt*12)} a year</span></em></div>`;
+  if(O.length)kp+=`<div><span>Your own policies</span><b>${f(ow.t)}</b><em><span style="color:var(--mut)">${ow.bills.length?'Your monthly bill':f(ow.t*12)+' a year'}</span></em></div>`;
+  if(W.length&&O.length)kp+=`<div><span>All together</span><b>${f(wt+ow.t)}</b><em><span style="color:var(--mut)">${f((wt+ow.t)*12)} a year</span></em></div>`;
+  $('benKp').innerHTML=kp;
+  // coverage summary: life insurance per person, plus monthly disability pay
+  const life={},dis=[];for(const b of B){for(const v of(b.cov||[])){if(!(+v.amount>0))continue;
+      if(b.kind==='life'&&b.covPer!=='month'){const k=whoLab(v.who)||'you',o=life[k]||(life[k]={t:0,own:0,work:0});o.t+=+v.amount;o[b.src==='own'?'own':'work']+=+v.amount;}
+      else if(b.kind==='disability'&&b.covPer==='month')dis.push(+v.amount);}}
+  const short=n=>n>=1e6?'$'+(Math.round(n/1e4)/100)+'M':n>=1e4?'$'+Math.round(n/1e3)+'k':f0(n);
+  const lk=Object.keys(life).sort((a,b)=>(a!=='you')-(b!=='you')||life[b].t-life[a].t);
+  let cv=lk.map(k=>{const o=life[k];return `<div><span>Life insurance on ${esc(k)}</span><b>${o.t>=1e6?short(o.t):f0(o.t)}</b><em><span style="color:var(--mut)">${o.own&&o.work?`${short(o.own)} own + ${short(o.work)} work`:o.own?'Your own policy':'Through work'}</span></em></div>`;}).join('');
+  if(dis.length)cv+=`<div><span>If you can't work</span><b>${f0(dis.reduce((a,b)=>a+b,0))}/mo</b><em><span style="color:var(--mut)">Disability pay</span></em></div>`;
+  $('benCov').innerHTML=cv?`<h3 style="font-size:15px;margin-bottom:10px">Your coverage</h3><div class="kp">${cv}</div>`:'';
+  const row=b=>{const k=BKIND[b.kind]||BKIND.other,cov=(b.cov||[]).filter(v=>+v.amount>0).map(v=>`${f0(+v.amount)}${b.covPer==='month'?' a month':''}${v.who?' '+esc(whoLab(v.who)==='you'?'on you':'on '+whoLab(v.who)):''}`).join(', ');
+    const bits=[b.det,b.num?'••'+b.num:'',b.start?'since '+fmtDate(b.start):''].filter(Boolean).map(esc).join(' · ');
+    const more=[b.ben?'Beneficiary: '+b.ben:'',b.note].filter(Boolean).map(esc).join(' · ');
+    const amt=+b.amount>0?`${f(+b.amount)}<small style="text-align:right;font-weight:400">${b.per==='year'?'a year':b.per==='quarter'?'every 3 months':'a month'}</small>`:`<span class="up">${f(0)}</span><small style="text-align:right;font-weight:400">paid by employer</small>`;
+    return `<div class="bi"><div><span><span class="sw" style="background:${k[1]}"></span>${esc(b.name)}</span>${bits?`<small>${bits}</small>`:''}${cov?`<small style="color:var(--ink)">${cov}</small>`:''}${more?`<small>${more}</small>`:''}</div><b>${amt}</b>
+      <div class="acts"><button class="x" type="button" data-beed="${esc(b.id)}">Edit</button><button class="x" type="button" data-bedel="${esc(b.id)}">Delete</button></div></div>`;};
+  const srt=a=>a.slice().sort((x,y)=>beMo(y)-beMo(x));
+  $('benWork').innerHTML=W.length?`<h3 style="font-size:15px">Through work<small>Per month${gross>0&&wt>0?` · ${(Math.round(wt/gross*1000)/10)}% of gross pay`:''}</small></h3>
+    ${wt>0?`<div class="bbar">${srt(W).filter(b=>beMo(b)>0).map(b=>`<i style="width:${beMo(b)/wt*100}%;background:${(BKIND[b.kind]||BKIND.other)[1]}"></i>`).join('')}</div>`:''}<div class="bills-list">${srt(W).map(row).join('')}</div>`:'';
+  const cos=[...new Set(O.map(b=>b.co).filter(Boolean))].join(', ');
+  let own='';if(O.length){own=`<h3 style="font-size:15px">Your own policies<small>${esc(cos||'Paid by you')}${ow.bills.length?' · paid by your bill '+ow.bills.map(x=>`"${esc(x.name)}" ${f(+x.amount)} from ${esc(x.account||'')}`).join(', '):''}</small></h3><div class="bills-list">${srt(O).map(row).join('')}</div>`;
+    if(ow.bills.length&&Math.abs(ow.prem-ow.t)>=0.5)own+=`<div class="miss"><span>The policies add up to ${f(ow.prem*12)} a year (${f(ow.prem)} a month), but your bill is ${f(ow.t)}. Paying monthly often costs a little more. The bill is counted once, not twice.</span></div>`;
+    else if(!ow.bills.length)own+=`<p class="note">Tip: pick the bill that pays these in Edit, so the calendar and this card agree.</p>`;}
+  $('benOwn').innerHTML=own;
+  if(!B.length)$('benWork').innerHTML='<p class="note">Nothing here yet. Add your health, dental, vision, life and disability plans below, from work or your own.</p>';
+  $('benSub').textContent=B.length?`${W.length} through work · ${O.length} of your own`:'Work plans taken out of your pay, and policies you pay yourself';
+  const bs=$('beBill'),bv=bs.value;bs.innerHTML='<option value="">None</option>'+bills().filter(x=>x.type!=='income').map(x=>`<option value="${esc(x.id)}">${esc(x.name)} (${f(+x.amount)})</option>`).join('');bs.value=bills().some(x=>x.id===bv)?bv:'';
+  beSrcUI();}
+function beSrcUI(){const own=$('beSrc').value==='own';document.querySelectorAll('#benCard .beOwn').forEach(e=>e.hidden=!own);}
+$('beSrc').onchange=beSrcUI;
+const beMsg=(t,c)=>{$('beMsg').textContent=t||'';$('beMsg').className='msg'+(c?' '+c:'');};
+function resetBeForm(){beEdit=null;['beName','beDet','beAmt','beWho','beCov','beWho2','beCov2','beStart','beCo','beNum','beBen','beNote'].forEach(id=>$(id).value='');$('beSrc').value='work';$('beKind').value='medical';$('bePer').value='month';$('beCovPer').value='once';$('beBill').value='';
+  $('beSave').textContent='Add';$('beCancel').hidden=true;$('benFormSum').textContent='Add a benefit or policy';beSrcUI();}
+$('beSave').onclick=async()=>{const name=$('beName').value.trim(),a=num($('beAmt').value);if(!name){beMsg('Enter a name.','err');return;}
+  if($('beAmt').value.trim()&&(a==null||a<0)){beMsg('The cost should be a number.','err');return;}
+  const c1=num($('beCov').value),c2=num($('beCov2').value);if(($('beCov').value.trim()&&c1==null)||($('beCov2').value.trim()&&c2==null)){beMsg('The coverage should be a number.','err');return;}
+  const own=$('beSrc').value==='own',cov=[];if(c1>0||$('beWho').value.trim())cov.push({who:$('beWho').value.trim(),amount:c1>0?c1:0});if(c2>0)cov.push({who:$('beWho2').value.trim(),amount:c2});
+  let b=beEdit?bens().find(x=>x.id===beEdit):null;if(!b){b={id:'be'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};bens().push(b);}
+  Object.assign(b,{src:own?'own':'work',kind:$('beKind').value,name,det:$('beDet').value.trim(),amount:a||0,per:$('bePer').value,cov,covPer:$('beCovPer').value,start:$('beStart').value||null,
+    co:own?$('beCo').value.trim():'',num:own?$('beNum').value.trim():'',ben:own?$('beBen').value.trim():'',billId:own&&$('beBill').value?$('beBill').value:null,note:$('beNote').value.trim()});
+  const m=(beEdit?'Saved ':'Added ')+name+'.';try{await store.saveSettings();}catch(e){}resetBeForm();beMsg(m,'ok');$('benFormBox').open=false;renderBen();};
+$('beCancel').onclick=()=>{resetBeForm();beMsg('');$('benFormBox').open=false;};
+$('benCard').addEventListener('click',async ev=>{const ed=ev.target.closest('[data-beed]'),dl=ev.target.closest('[data-bedel]');
+  if(ed){const b=bens().find(x=>x.id===ed.dataset.beed);if(!b)return;resetBeForm();beEdit=b.id;const c=b.cov||[];
+    $('beSrc').value=b.src==='own'?'own':'work';$('beKind').value=BKIND[b.kind]?b.kind:'other';$('beName').value=b.name||'';$('beDet').value=b.det||'';$('beAmt').value=+b.amount?b.amount:'';$('bePer').value=BPER[b.per]?b.per:'month';
+    $('beWho').value=c[0]?c[0].who||'':'';$('beCov').value=c[0]&&+c[0].amount?c[0].amount:'';$('beWho2').value=c[1]?c[1].who||'':'';$('beCov2').value=c[1]&&+c[1].amount?c[1].amount:'';$('beCovPer').value=b.covPer==='month'?'month':'once';
+    $('beStart').value=b.start||'';$('beCo').value=b.co||'';$('beNum').value=b.num||'';$('beBen').value=b.ben||'';$('beBill').value=b.billId||'';$('beNote').value=b.note||'';
+    $('beSave').textContent='Save';$('beCancel').hidden=false;$('benFormSum').textContent='Edit '+b.name;beSrcUI();$('benFormBox').open=true;$('benFormBox').scrollIntoView({behavior:'smooth',block:'center'});return;}
+  if(dl){if(dl.dataset.confirm!=='1'){dl.dataset.confirm='1';dl.textContent='Tap again to delete';return;}S.benefits=bens().filter(x=>x.id!==dl.dataset.bedel);if(beEdit===dl.dataset.bedel)resetBeForm();try{await store.saveSettings();}catch(e){}renderBen();}});
+
+/* ---------- retirement (5.6) ---------- */
+// S.retire: {birth,age,account,pct,step,stepMo,cap,match,matchEst,salary,growth,draw,infl,ss,spName,spBirth,spSS,spKind,events:[{id,label,date,end,note}]}
+const RDEF={age:67,pct:5,step:0,stepMo:1,cap:10,match:0,growth:7,draw:4,infl:2.5,ss:0,spSS:0,spKind:'spousal'};
+const ret=()=>({...RDEF,...(S.retire||{})});
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ymLab=(y,m)=>MON[m-1]+' '+y;
+// Social Security: you're eligible at 62 from the first full month; full age 67 for anyone born 1960 or later (born on the 1st or 2nd counts a month earlier)
+function ssDates(birth){if(!/^\d{4}-\d{2}-\d{2}$/.test(birth||''))return null;const[y,m,d]=birth.split('-').map(Number);
+  let ey=y+62,em=d<=2?m:m+1;if(em>12){em=1;ey++;}let fy=y+67,fm=d===1?m-1:m;if(!fm){fm=12;fy--;}
+  return{early:[ey,em],full:[fy,fm]};}
+const ymNum=(y,m)=>y*12+m-1;
+function payAtMonth(y,m,fallback){const k=`${y}-${String(m).padStart(2,'0')}-15`;let t=0;
+  for(const j of jobs()){if(j.start&&j.start>k)continue;if(j.end&&j.end<k)continue;const p=jCurPay(j,k);if(p)t+=annual(p);}
+  return t||(+fallback||0);}
+function retPlan(){const R=ret(),sd=ssDates(R.birth);if(!sd)return null;const age=Math.min(80,Math.max(50,+R.age||67));
+  const [by,bm]=R.birth.split('-').map(Number),ry=by+age,rm=bm;const now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1;
+  const l=last(),start=R.account&&l&&isFinite(+l.balances[R.account])?+l.balances[R.account]:0,startDate=R.account&&l?l.date:null;
+  let bal=start,y=cy,m=cm,pct=+R.pct||0;const r=Math.pow(1+(+R.growth||0)/100,1/12)-1,pts=[[cy+(cm-1)/12,bal]],steps=[[cy,cm,pct]];let firstPay=0;
+  const end=ymNum(ry,rm);if(ymNum(cy,cm)>=end)return{R,sd,ry,rm,bal:start,start,startDate,pts,steps,mo0:0,match0:0,years:0,past:true};
+  while(ymNum(y,m)<end){m++;if(m>12){m=1;y++;}
+    if(+R.step>0&&m===(+R.stepMo||1)&&pct<+R.cap){pct=Math.min(+R.cap,pct+ +R.step);steps.push([y,m,pct]);}
+    const pay=payAtMonth(y,m,R.salary);if(!firstPay)firstPay=pay;bal=bal*(1+r)+pay/12*(pct+(+R.match||0))/100;
+    if(m===1||ymNum(y,m)===end)pts.push([y+(m-1)/12,bal]);}
+  const years=(end-ymNum(cy,cm))/12;
+  return{R,sd,ry,rm,bal,start,startDate,pts,steps,firstPay,mo0:firstPay/12*(+R.pct||0)/100,match0:firstPay/12*(+R.match||0)/100,years,past:false};}
+const est='<span class="est">estimate</span>';
+function retChart(P,evs){const W=340,H=170,L=46,Rr=8,T=12,B=24,x0=P.pts[0][0],x1=P.pts.at(-1)[0],mx=Math.max(...P.pts.map(p=>p[1]),1);
+  const nice=[1e4,2.5e4,5e4,1e5,2.5e5,5e5,1e6,2.5e6,5e6,1e7].find(s=>s*3>=mx)||Math.ceil(mx/3/1e6)*1e6,top=nice*3;
+  const X=v=>L+(v-x0)/Math.max(x1-x0,1e-9)*(W-L-Rr),Y=v=>T+(1-v/top)*(H-T-B);
+  const lab=v=>v>=1e6?'$'+(v/1e6).toFixed(v%1e6?1:0)+'M':v>=1e3?'$'+(v/1e3).toFixed(v%1e3?1:0)+'k':'$0';
+  const d=P.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+  let g=[0,1,2,3].map(i=>`<line x1="${L}" x2="${W-Rr}" y1="${Y(nice*i)}" y2="${Y(nice*i)}" stroke="var(--rule)"/><text x="${L-6}" y="${Y(nice*i)+4}" text-anchor="end" fill="var(--mut)" font-size="11">${lab(nice*i)}</text>`).join('');
+  const yrs=Math.floor(x1)-Math.ceil(x0),stp=Math.max(1,Math.round(yrs/3));for(let yv=Math.ceil(x0);yv<=Math.floor(x1);yv+=stp)if(X(yv)<W-Rr-14||yv===Math.floor(x1))g+=`<text x="${X(yv)}" y="${H-6}" text-anchor="middle" fill="var(--mut)" font-size="11">${yv}</text>`;
+  let lastX=-99,row=0;for(const e of evs){const xv=e.y+(e.m-1)/12;if(xv<=x0||xv>=x1)continue;const xx=X(xv);row=xx-lastX<60?(row+1)%2:0;lastX=xx;
+    g+=`<line x1="${xx}" x2="${xx}" y1="${T}" y2="${H-B}" stroke="var(--dusk)" stroke-dasharray="3 3" opacity=".8"/><text x="${xx>W-80?xx-3:xx+3}" text-anchor="${xx>W-80?'end':'start'}" y="${T+10+row*12}" fill="var(--dusk)" font-size="10">${esc(e.short)}</text>`;}
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="401k balance over time">${g}<path d="${d} L${X(x1)} ${Y(0)} L${X(x0)} ${Y(0)} Z" fill="rgba(255,143,163,.14)"/><path d="${d}" fill="none" stroke="var(--rose)" stroke-width="2.5"/><circle cx="${X(x1)}" cy="${Y(P.bal)}" r="4" fill="var(--rose)"/></svg>`;}
+function renderRet(){const c=$('retCard');c.hidden=!S.accounts.length;if(c.hidden)return;const R=ret();
+  const sel=$('rAcct'),sv=sel.value;sel.innerHTML='<option value="">None (start from $0)</option>'+S.accounts.map(a=>`<option>${esc(a)}</option>`).join('');
+  if(!$('rStepMo').options.length)$('rStepMo').innerHTML=MON.map((n,i)=>`<option value="${i+1}">${['January','February','March','April','May','June','July','August','September','October','November','December'][i]}</option>`).join('');
+  if(!c.dataset.filled||document.activeElement.closest('#retFormBox')==null){c.dataset.filled='1';$('rBirth').value=R.birth||'';$('rAge').value=R.age;sel.value=S.accounts.includes(R.account)?R.account:(S.accounts.includes(sv)?sv:'');
+    $('rPct').value=R.pct;$('rStep').value=R.step||'';$('rStepMo').value=R.stepMo||1;$('rCap').value=R.cap;$('rMatch').value=R.match||'';$('rMatchEst').checked=!!R.matchEst;$('rSal').value=R.salary||'';$('rGrowth').value=R.growth;$('rDraw').value=R.draw;$('rInfl').value=R.infl;
+    $('rSS').value=R.ss||'';$('rSpName').value=R.spName||'';$('rSpBirth').value=R.spBirth||'';$('rSpSS').value=R.spSS||'';$('rSpKind').value=R.spKind==='own'?'own':'spousal';}
+  $('rEvList').innerHTML=(R.events||[]).slice().sort((a,b)=>a.date<b.date?-1:1).map(e=>`<div class="bi"><div>${esc(e.label)}<small>${esc(fmtDate(e.date))}${e.end?' to '+esc(fmtDate(e.end)):''}${e.note?' · '+esc(e.note):''}</small></div><b></b><div class="acts"><button class="x" type="button" data-revdel="${esc(e.id)}">Delete</button></div></div>`).join('')||'<p class="note">No events yet, like a child turning 18 or a spouse going back to work.</p>';
+  const P=retPlan(),box=$('retBody');
+  if(!P){box.innerHTML='<p class="note">Add your birthday and your 401k details in "Your retirement details" below to see what you could have each month when you retire.</p>';$('retSub').textContent='See what your 401k and Social Security could pay you';return;}
+  const sp=R.spName||'Spouse',spLow=R.spName||'your spouse',ssd=P.sd,spd=ssDates(R.spBirth),yrs=Math.round(P.years);
+  $('retSub').textContent=P.past?`Retirement age ${R.age} reached`:`You retire at ${R.age} in ${['January','February','March','April','May','June','July','August','September','October','November','December'][P.rm-1]} ${P.ry} · ${yrs} year${yrs===1?'':'s'} to go`;
+  const draw=P.bal*(+R.draw||0)/100/12,today=draw/Math.pow(1+(+R.infl||0)/100,P.years),ss=+R.ss||0,spss=+R.spSS||0,tot=draw+ss+spss;
+  const rows=[[`Your 401k`,`${P.bal>=1e6?'$'+(Math.round(P.bal/1e4)/100)+'M':f0(P.bal)} at ${R.age}, taking out ${R.draw}% a year`,draw]];
+  if(ss)rows.push(['Your Social Security',`Full amount at 67, from ${ymLab(...ssd.full)}`,ss]);
+  if(spss)rows.push([R.spKind==='own'?`${sp}'s Social Security`:`${sp}'s spousal Social Security`,R.spKind==='own'?(spd?`Full amount from ${ymLab(...spd.full)}`:'At their full age'):'Up to half of yours, once you file',spss]);
+  let h=`<div class="rhero"><small>${spss?'Household income when you both draw Social Security':'Income when you retire'}</small><b>${f0(tot)}<span style="font-size:16px;color:var(--mut)">/mo</span></b><small>before taxes ${est}</small></div>
+    <div class="bills-list">${rows.map(r=>`<div class="bi"><div>${esc(r[0])}<small>${esc(r[1])}</small></div><b>${f0(r[2])} ${est}</b></div>`).join('')}</div>
+    <p class="note">The 401k amount is in ${P.ry} dollars. In today's money it's worth about ${f0(today)} a month (prices rising ${R.infl}% a year).${ss||spss?' Social Security amounts are in today\'s dollars.':''}</p>`;
+  const evs=(R.events||[]).filter(e=>/^\d{4}-\d{2}/.test(e.date)).map(e=>({y:+e.date.slice(0,4),m:+e.date.slice(5,7),short:e.label.length>14?e.label.slice(0,13)+'…':e.label}));
+  if(spd)evs.push({y:spd.early[0],m:spd.early[1],short:sp+' 62'});evs.sort((a,b)=>ymNum(a.y,a.m)-ymNum(b.y,b.m));
+  if(!P.past&&P.pts.length>1)h+=`<div><h3 style="font-size:15px">401k balance over time<small>${R.growth}% growth a year, from ${P.start?f(P.start)+' today':'$0'}</small></h3></div><div class="rfig">${retChart(P,evs)}</div>`;
+  h+=R.account?`<div class="miss ok"><span>Starts from your ${esc(R.account)} balance: <b style="color:var(--ink)">${f(P.start)}</b>${P.startDate?' on '+esc(shortDate(P.startDate)):''}. Updates each time you log balances.</span></div>`
+    :`<div class="miss"><span>No 401k account picked, so this starts at $0. Pick it in "Your retirement details" for a real number.</span></div>`;
+  if(!P.past&&P.firstPay>0){h+=`<h3 style="font-size:15px">What goes in each month<small>On ${f0(P.firstPay)} a year</small></h3><div class="kp"><div><span>You put in (${R.pct}%)</span><b>${f0(P.mo0)}</b></div>${+R.match?`<div><span>Match (${R.match}%${R.matchEst?', assumed':''})</span><b>${f0(P.match0)}</b></div>`:''}</div>`;
+    if(P.steps.length>1){const mxp=Math.max(...P.steps.map(s=>s[2]));h+=`<div><div class="steps">${P.steps.map((s,i)=>`<div class="${i?'':'on'}" style="height:${Math.max(8,s[2]/mxp*100)}%"><span>${s[2]}%</span></div>`).join('')}</div><div class="stepl">${P.steps.map((s,i)=>`<span>${i?MON[s[1]-1]+' '+String(s[0]).slice(2):'Now'}</span>`).join('')}</div></div>
+      <p class="note">Goes up ${R.step}% every ${['January','February','March','April','May','June','July','August','September','October','November','December'][(+R.stepMo||1)-1]} until it reaches ${R.cap}% (${f0(P.firstPay/12*R.cap/100)} a month) in ${ymLab(P.steps.at(-1)[0],P.steps.at(-1)[1])}.</p>`;}}
+  // timeline
+  const tl=[];const now=new Date();tl.push({k:ymNum(now.getFullYear(),now.getMonth()+1),t:'Now',d:P.start?`${f0(P.start)} in your 401k`:'',c:'now'});
+  for(const e of(R.events||[])){if(!/^\d{4}-\d{2}/.test(e.date))continue;const y=+e.date.slice(0,4),m=+e.date.slice(5,7),y2=e.end?+e.end.slice(0,4):0;tl.push({k:ymNum(y,m),lab:e.end?`${y}–${y2}`:ymLab(y,m),t:e.label,d:e.note||''});}
+  if(spd){tl.push({k:ymNum(...spd.early),lab:ymLab(...spd.early),t:`${sp}'s earliest Social Security`,d:'Age 62, smaller check'});tl.push({k:ymNum(...spd.full),lab:ymLab(...spd.full),t:`${sp}'s full Social Security age`,d:'Age 67'});}
+  tl.push({k:ymNum(...ssd.early),lab:ymLab(...ssd.early),t:'Your earliest Social Security',d:'Age 62, smaller check',c:'me'});
+  tl.push({k:ymNum(P.ry,P.rm),lab:ymLab(P.ry,P.rm),t:`You retire at ${R.age}`,d:R.age>=67&&spss&&R.spKind!=='own'?`Your full Social Security starts, plus ${spLow}'s spousal top-up`:R.age>=67?'Your full Social Security starts':'Social Security can start from 62, more if you wait',c:'me',b:1});
+  tl.sort((a,b)=>a.k-b.k);
+  h+=`<h3 style="font-size:15px">Family timeline</h3><ul class="tl">${tl.map(e=>`<li class="${e.c||''}"><time>${esc(e.lab||ymLab(Math.floor(e.k/12),e.k%12+1))}</time><i></i><div>${e.b?'<b>':''}${esc(e.t)}${e.b?'</b>':''}${e.d?`<small>${esc(e.d)}</small>`:''}</div></li>`).join('')}</ul>
+    <p class="note">These are estimates, not advice. Pay is taken from Work and salary; raises after today aren't guessed.</p>`;
+  box.innerHTML=h;}
+const rMsg=(t,c)=>{$('rMsg').textContent=t||'';$('rMsg').className='msg'+(c?' '+c:'');};
+$('rSave').onclick=async()=>{const n=(id,lo,hi,blank)=>{const s=$(id).value.trim();if(!s)return blank;const v=num(s);return v!=null&&v>=lo&&v<=hi?v:NaN;};
+  const v={birth:$('rBirth').value||null,age:n('rAge',50,80,67),account:$('rAcct').value||null,pct:n('rPct',0,100,0),step:n('rStep',0,20,0),stepMo:+$('rStepMo').value||1,cap:n('rCap',0,100,100),match:n('rMatch',0,100,0),matchEst:$('rMatchEst').checked,
+    salary:n('rSal',0,1e8,0),growth:n('rGrowth',-20,30,7),draw:n('rDraw',0,20,4),infl:n('rInfl',0,20,2.5),ss:n('rSS',0,1e5,0),spName:$('rSpName').value.trim(),spBirth:$('rSpBirth').value||null,spSS:n('rSpSS',0,1e5,0),spKind:$('rSpKind').value};
+  const bad=Object.entries(v).find(([k,x])=>typeof x==='number'&&isNaN(x));if(bad){rMsg('Check the numbers: one of them is out of range.','err');return;}
+  if(!v.birth){rMsg('Enter your birthday.','err');return;}if(v.cap<v.pct)v.cap=v.pct;
+  S.retire={...(S.retire||{}),...v};try{await store.saveSettings();}catch(e){}rMsg('Saved.','ok');renderRet();};
+$('rEvAdd').onclick=async()=>{const l=$('rEvLabel').value.trim(),d=$('rEvDate').value,e=$('rEvEnd').value;const m=(t,c)=>{$('rEvMsg').textContent=t;$('rEvMsg').className='msg'+(c?' '+c:'');};
+  if(!l){m('Say what happens.','err');return;}if(!d){m('Pick a date.','err');return;}if(e&&e<d){m('The end is before the start.','err');return;}
+  const R=S.retire||(S.retire={});R.events=[...(R.events||[]),{id:'ev'+Date.now().toString(36),label:l,date:d,end:e||null,note:$('rEvNote').value.trim()}];S.retire={...R};
+  ['rEvLabel','rEvDate','rEvEnd','rEvNote'].forEach(id=>$(id).value='');try{await store.saveSettings();}catch(e){}m('Added.','ok');renderRet();};
+$('rEvList').addEventListener('click',async ev=>{const b=ev.target.closest('[data-revdel]');if(!b)return;if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tap again to delete';return;}
+  const R=S.retire||{};S.retire={...R,events:(R.events||[]).filter(e=>e.id!==b.dataset.revdel)};try{await store.saveSettings();}catch(e){}renderRet();});
 
 /* ---------- credit score ---------- */
 const BUR=['Equifax','Experian','TransUnion','Other'],BCOL={Equifax:'#ff8fa3',Experian:'#7fb8e6',TransUnion:'#9be3b5',Other:'#ffd27a'};
@@ -1125,8 +1375,8 @@ async function restoreFrom(text,ok){let d;try{d=JSON.parse(text);}catch(e){bkMsg
   const ents=Array.isArray(d.entries)?d.entries:d.entries&&typeof d.entries==='object'?Object.values(d.entries):null;
   if(!d||!d.settings||!Array.isArray(d.settings.accounts)||!ents){bkMsg('That doesn\'t look like a Money Tracker backup.','err');return;}
   if(!ok&&S.accounts.length&&!S.demo){const ds=ents.map(e=>e&&e.date).filter(Boolean).sort(),cur=list();bkPending=text;$('bkAsk').hidden=false;
-    bkMsg(`This backup has ${d.settings.accounts.length} accounts and ${ents.length} entries${ds.length?` (${fmtDate(ds[0])} to ${fmtDate(ds.at(-1))})`:''}. Restoring replaces everything here now: your ${S.accounts.length} accounts, ${cur.length} entries${cur.length?` (latest ${fmtDate(cur.at(-1).date)})`:''}, bills, debts, scores, jobs and paycheck plans. Save a backup first if you might want them.`,'err');$('bkAsk').scrollIntoView({behavior:'smooth',block:'center'});return;}
-  const old=E,g0=S._gen;S={accounts:d.settings.accounts.map(String).slice(0,60),goal:d.settings.goal||null,calFilter:Array.isArray(d.settings.calFilter)?d.settings.calFilter.map(String):null,homeFilter:Array.isArray(d.settings.homeFilter)?d.settings.homeFilter.map(String):null,totFilter:Array.isArray(d.settings.totFilter)?d.settings.totFilter.map(String):null,pieFilter:Array.isArray(d.settings.pieFilter)?d.settings.pieFilter.map(String):null,latestFilter:Array.isArray(d.settings.latestFilter)?d.settings.latestFilter.map(String):(d.settings.latestFilter===null?null:undefined),showBills:d.settings.showBills!==false,scores:(Array.isArray(d.settings.scores)?d.settings.scores:[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&+x.score>=300&&+x.score<=900).map(x=>({id:String(x.id||('s'+Math.random().toString(36).slice(2,9))),date:x.date,bureau:BUR.includes(x.bureau)?x.bureau:'Other',score:Math.round(+x.score),model:String(x.model||'').slice(0,40),savedAt:+x.savedAt||0})),debts:(Array.isArray(d.settings.debts)?d.settings.debts:[]).filter(x=>x&&x.name).map(x=>({id:String(x.id||('d'+Math.random().toString(36).slice(2,9))),name:String(x.name).slice(0,40),status:STN[x.status]?x.status:'current',statusDate:/^\d{4}-\d{2}-\d{2}$/.test(x.statusDate)?x.statusDate:null,creditor:String(x.creditor||'').slice(0,40),collector:String(x.collector||'').slice(0,60),history:(Array.isArray(x.history)?x.history:[]).filter(h=>h&&/^\d{4}-\d{2}-\d{2}$/.test(h.date)&&isFinite(+h.balance)).map(h=>({date:h.date,balance:Math.abs(+h.balance)}))})),bills:(Array.isArray(d.settings.bills)?d.settings.bills:[]).filter(b=>b&&b.name&&/^\d{4}-\d{2}-\d{2}$/.test(b.start)&&isFinite(+b.amount)).map(b=>({id:String(b.id||('b'+Math.random().toString(36).slice(2,9))),name:String(b.name).slice(0,40),amount:Math.abs(+b.amount),type:b.type==='income'?'income':'bill',freq:FREQ[b.freq]?b.freq:'monthly',start:b.start,end:/^\d{4}-\d{2}-\d{2}$/.test(b.end)?b.end:null,account:String(b.account||''),paused:!!b.paused,debtId:b.debtId?String(b.debtId):null})),jobs:(Array.isArray(d.settings.jobs)?d.settings.jobs:[]).filter(x=>x&&x.employer).map(x=>({id:String(x.id||('j'+Math.random().toString(36).slice(2,9))),employer:String(x.employer).slice(0,50),title:String(x.title||'').slice(0,50),start:/^\d{4}-\d{2}-\d{2}$/.test(x.start)?x.start:null,end:/^\d{4}-\d{2}-\d{2}$/.test(x.end)?x.end:null,pay:(Array.isArray(x.pay)?x.pay:[]).filter(p=>p&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&+p.amount>0).map(p=>({date:p.date,amount:+p.amount,per:p.per==='hour'?'hour':'year',hours:p.per==='hour'?(+p.hours>0?+p.hours:40):null}))})),paychecks:(Array.isArray(d.settings.paychecks)?d.settings.paychecks:[]).filter(c=>c&&c.id&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)).map(c=>({id:String(c.id),date:c.date,amount:Math.abs(+c.amount||0),name:String(c.name||'Paycheck').slice(0,40),src:c.src?String(c.src):null,alloc:Object.fromEntries(Object.entries(c.alloc||{}).filter(([k,v])=>isFinite(+v)&&+v>0).map(([k,v])=>[String(k),Math.abs(+v)])),sent:(Array.isArray(c.sent)?c.sent:[]).map(String)})),payGroups:(Array.isArray(d.settings.payGroups)?d.settings.payGroups:[]).filter(g=>g&&g.name&&Array.isArray(g.accounts)).map(g=>({id:String(g.id||('pg'+Math.random().toString(36).slice(2,8))),name:String(g.name).slice(0,40),accounts:g.accounts.map(String)})),payPlans:(Array.isArray(d.settings.payPlans)?d.settings.payPlans:[]).filter(p=>p&&p.name).map(p=>({id:String(p.id||('pp'+Math.random().toString(36).slice(2,8))),name:String(p.name).slice(0,40),billId:p.billId?String(p.billId):null,alloc:Object.fromEntries(Object.entries(p.alloc||{}).filter(([k,v])=>isFinite(+v)&&+v>0).map(([k,v])=>[String(k),Math.abs(+v)]))})),report:d.settings.report&&d.settings.report.sec&&typeof d.settings.report.sec==='object'?{sec:Object.fromEntries(Object.entries(d.settings.report.sec).filter(([k])=>REPSEC.some(x=>x[0]===k)).map(([k,v])=>[k,!!v]))}:null,demo:false};E={};
+    bkMsg(`This backup has ${d.settings.accounts.length} accounts and ${ents.length} entries${ds.length?` (${fmtDate(ds[0])} to ${fmtDate(ds.at(-1))})`:''}. Restoring replaces everything here now: your ${S.accounts.length} accounts, ${cur.length} entries${cur.length?` (latest ${fmtDate(cur.at(-1).date)})`:''}, bills, debts, scores, jobs, benefits, retirement and paycheck plans. Save a backup first if you might want them.`,'err');$('bkAsk').scrollIntoView({behavior:'smooth',block:'center'});return;}
+  const old=E,g0=S._gen;S={accounts:d.settings.accounts.map(String).slice(0,60),goal:d.settings.goal||null,calFilter:Array.isArray(d.settings.calFilter)?d.settings.calFilter.map(String):null,homeFilter:Array.isArray(d.settings.homeFilter)?d.settings.homeFilter.map(String):null,totFilter:Array.isArray(d.settings.totFilter)?d.settings.totFilter.map(String):null,pieFilter:Array.isArray(d.settings.pieFilter)?d.settings.pieFilter.map(String):null,latestFilter:Array.isArray(d.settings.latestFilter)?d.settings.latestFilter.map(String):(d.settings.latestFilter===null?null:undefined),showBills:d.settings.showBills!==false,scores:(Array.isArray(d.settings.scores)?d.settings.scores:[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&+x.score>=300&&+x.score<=900).map(x=>({id:String(x.id||('s'+Math.random().toString(36).slice(2,9))),date:x.date,bureau:BUR.includes(x.bureau)?x.bureau:'Other',score:Math.round(+x.score),model:String(x.model||'').slice(0,40),savedAt:+x.savedAt||0})),debts:(Array.isArray(d.settings.debts)?d.settings.debts:[]).filter(x=>x&&x.name).map(x=>({id:String(x.id||('d'+Math.random().toString(36).slice(2,9))),name:String(x.name).slice(0,40),status:STN[x.status]?x.status:'current',statusDate:/^\d{4}-\d{2}-\d{2}$/.test(x.statusDate)?x.statusDate:null,creditor:String(x.creditor||'').slice(0,40),collector:String(x.collector||'').slice(0,60),history:(Array.isArray(x.history)?x.history:[]).filter(h=>h&&/^\d{4}-\d{2}-\d{2}$/.test(h.date)&&isFinite(+h.balance)).map(h=>({date:h.date,balance:Math.abs(+h.balance)}))})),bills:(Array.isArray(d.settings.bills)?d.settings.bills:[]).filter(b=>b&&b.name&&/^\d{4}-\d{2}-\d{2}$/.test(b.start)&&isFinite(+b.amount)).map(b=>({id:String(b.id||('b'+Math.random().toString(36).slice(2,9))),name:String(b.name).slice(0,40),amount:Math.abs(+b.amount),type:b.type==='income'?'income':'bill',freq:FREQ[b.freq]?b.freq:'monthly',start:b.start,end:/^\d{4}-\d{2}-\d{2}$/.test(b.end)?b.end:null,account:String(b.account||''),paused:!!b.paused,debtId:b.debtId?String(b.debtId):null})),jobs:(Array.isArray(d.settings.jobs)?d.settings.jobs:[]).filter(x=>x&&x.employer).map(x=>({id:String(x.id||('j'+Math.random().toString(36).slice(2,9))),employer:String(x.employer).slice(0,50),title:String(x.title||'').slice(0,50),start:/^\d{4}-\d{2}-\d{2}$/.test(x.start)?x.start:null,end:/^\d{4}-\d{2}-\d{2}$/.test(x.end)?x.end:null,pay:(Array.isArray(x.pay)?x.pay:[]).filter(p=>p&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&+p.amount>0).map(p=>({date:p.date,amount:+p.amount,per:p.per==='hour'?'hour':'year',hours:p.per==='hour'?(+p.hours>0?+p.hours:40):null}))})),paychecks:(Array.isArray(d.settings.paychecks)?d.settings.paychecks:[]).filter(c=>c&&c.id&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)).map(c=>({id:String(c.id),date:c.date,amount:Math.abs(+c.amount||0),name:String(c.name||'Paycheck').slice(0,40),src:c.src?String(c.src):null,alloc:Object.fromEntries(Object.entries(c.alloc||{}).filter(([k,v])=>isFinite(+v)&&+v>0).map(([k,v])=>[String(k),Math.abs(+v)])),sent:(Array.isArray(c.sent)?c.sent:[]).map(String)})),payGroups:(Array.isArray(d.settings.payGroups)?d.settings.payGroups:[]).filter(g=>g&&g.name&&Array.isArray(g.accounts)).map(g=>({id:String(g.id||('pg'+Math.random().toString(36).slice(2,8))),name:String(g.name).slice(0,40),accounts:g.accounts.map(String)})),payPlans:(Array.isArray(d.settings.payPlans)?d.settings.payPlans:[]).filter(p=>p&&p.name).map(p=>({id:String(p.id||('pp'+Math.random().toString(36).slice(2,8))),name:String(p.name).slice(0,40),billId:p.billId?String(p.billId):null,alloc:Object.fromEntries(Object.entries(p.alloc||{}).filter(([k,v])=>isFinite(+v)&&+v>0).map(([k,v])=>[String(k),Math.abs(+v)]))})),benefits:(Array.isArray(d.settings.benefits)?d.settings.benefits:[]).filter(b=>b&&b.name).map(b=>({id:String(b.id||('be'+Math.random().toString(36).slice(2,9))),src:b.src==='own'?'own':'work',kind:BKIND[b.kind]?b.kind:'other',name:String(b.name).slice(0,40),det:String(b.det||'').slice(0,90),amount:Math.abs(+b.amount||0),per:BPER[b.per]?b.per:'month',cov:(Array.isArray(b.cov)?b.cov:[]).slice(0,2).map(v=>({who:String(v&&v.who||'').slice(0,30),amount:Math.abs(+(v&&v.amount)||0)})),covPer:b.covPer==='month'?'month':'once',start:/^\d{4}-\d{2}-\d{2}$/.test(b.start)?b.start:null,co:String(b.co||'').slice(0,40),num:String(b.num||'').slice(0,8),ben:String(b.ben||'').slice(0,50),billId:b.billId?String(b.billId):null,note:String(b.note||'').slice(0,140)})),retire:d.settings.retire&&typeof d.settings.retire==='object'?JSON.parse(JSON.stringify(d.settings.retire)):undefined,report:d.settings.report&&d.settings.report.sec&&typeof d.settings.report.sec==='object'?{sec:Object.fromEntries(Object.entries(d.settings.report.sec).filter(([k])=>REPSEC.some(x=>x[0]===k)).map(([k,v])=>[k,!!v]))}:null,demo:false};E={};
   for(const e of ents){if(!e||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!e.balances)continue;const b={};for(const[k,v]of Object.entries(e.balances)){const n=+v;if(isFinite(n))b[String(k)]=Math.round(n*100)/100;}E[e.date]={date:e.date,savedAt:+e.savedAt||Date.now(),balances:b};}
   S._gen=newGen(g0);if(!S._gen)delete S._gen;
   try{await store.replaceAll(old);}catch(e){bkMsg('Restored on screen, but saving failed. Try again.','err');}
@@ -1305,7 +1555,7 @@ $('expAll').onclick=()=>{cards().filter(x=>onTab(x.c)).forEach(x=>{setCol(x,fals
 initCollapse();
 
 /* ---------- 2.0: tabs, home, hide amounts, swipe ---------- */
-const TABMAP={homeCard:'home',entryCard:'home',latestCard:'home',chartsA:'home',goalCard:'home',histBox:'home',calCard:'cal',billsBox:'cal',payCard:'cal',covCard:'cal',trendCard:'home',debtCard:'debt',jobCard:'debt',scoreCard:'debt',repBox:'more',accBox:'more',bkBox:'more',syncBox:'more',whereNote:'more',verNote:'more',howTo:'more'};
+const TABMAP={homeCard:'home',entryCard:'home',latestCard:'home',chartsA:'home',goalCard:'home',histBox:'home',calCard:'cal',billsBox:'cal',payCard:'cal',covCard:'cal',trendCard:'home',debtCard:'debt',jobCard:'debt',benCard:'debt',retCard:'debt',scoreCard:'debt',repBox:'more',accBox:'more',bkBox:'more',syncBox:'more',whereNote:'more',verNote:'more',howTo:'more'};
 Object.entries(TABMAP).forEach(([id,t])=>{const e=$(id);if(e)e.dataset.tab=t;});
 const TABS=['home','cal','debt','more'];
 const TS={...(UI.sc||{})};
@@ -1672,7 +1922,7 @@ async function dPut(id,doc,i){const body=JSON.stringify(doc);
 // 4.7: settings merge item by item. Each bill, paycheck, plan, group, debt, job and score carries _t (when it last changed);
 // a removed one leaves a tombstone in _tomb; other settings keep a stamp per key in _ks; account names keep stamps in _ac.
 // Card layout (ui) has its own stamp _uit and never touches data. Erase everything and Restore start a new _gen, which wins outright.
-const SLISTS=['bills','paychecks','payPlans','payGroups','debts','jobs','scores'],SMETA=['_at','_del','_tomb','_ks','_gen','_uit','_ac','ui','demo'];
+const SLISTS=['bills','paychecks','payPlans','payGroups','debts','jobs','scores','benefits'],SMETA=['_at','_del','_tomb','_ks','_gen','_uit','_ac','ui','demo'];
 let SNAP=null;
 function snapOf(s){const k={},it={};for(const[key,v]of Object.entries(s||{})){if(SMETA.includes(key)||v===undefined)continue;
     if(SLISTS.includes(key)&&Array.isArray(v)){const m={};for(const x of v){if(!x||typeof x!=='object')continue;if(!x.id)x.id=key[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const{_t,...r}=x;m[x.id]=stab(r);}it[key]=m;}
