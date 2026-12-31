@@ -623,7 +623,7 @@ body.typing .pcsum{bottom:8px}
   </details>
 
   <p class="where" id="whereNote">No account sign-in, no bank connection, no ads. Your numbers stay on this device.</p>
-  <p class="ver" id="verNote" data-tab="more">Version 5.6</p>
+  <p class="ver" id="verNote" data-tab="more">Version 5.7</p>
 </div></main>
 <nav class="tabbar" id="tabbar" hidden aria-label="Sections"><button type="button" data-go="home"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i>Home</button><button type="button" data-go="cal"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i>Calendar</button><button type="button" data-go="debt"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></i>Debt</button><button type="button" data-go="more"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></i>More</button></nav>
 <button class="totop" type="button" id="toTop" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -941,7 +941,7 @@ $('bSave').onclick=async()=>{const name=$('bName').value.trim(),amt=num($('bAmt'
   if(!name){bMsg('Give it a name.','err');return;}if(amt==null||amt<=0){bMsg('Enter an amount above $0.','err');return;}
   if(!start){bMsg('Pick the first date.','err');return;}if(end&&end<start){bMsg('The last date is before the first date.','err');return;}if(!acct){bMsg('Add an account first.','err');return;}
   const debtId=$('bDebt').value||null;const rec={debtId,id:editId||('b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name,amount:Math.abs(amt),type:$('bType').value,freq:$('bFreq').value,start,end,account:acct,paused:false};
-  if(editId){const i=bills().findIndex(b=>b.id===editId);if(i>=0){rec.paused=bills()[i].paused;bills()[i]=rec;}}else bills().push(rec);
+  if(editId){const i=bills().findIndex(b=>b.id===editId);if(i>=0){rec.paused=bills()[i].paused;bills()[i]=rec;}}else bills().push(rec);pcHeal();
   try{await store.saveSettings();}catch(e){}bMsg((editId?'Updated ':'Added ')+name+'.','ok');resetBForm();renderBills();renderDebts();renderCal();renderHome();renderPay();renderCov();};
 $('bCancel').onclick=()=>{resetBForm();bMsg('');};
 $('bList').addEventListener('click',async ev=>{const ed=ev.target.closest('[data-bed]'),pa=ev.target.closest('[data-bpa]'),dl=ev.target.closest('[data-bdel]');
@@ -1379,7 +1379,7 @@ async function restoreFrom(text,ok){let d;try{d=JSON.parse(text);}catch(e){bkMsg
   const old=E,g0=S._gen;S={accounts:d.settings.accounts.map(String).slice(0,60),goal:d.settings.goal||null,calFilter:Array.isArray(d.settings.calFilter)?d.settings.calFilter.map(String):null,homeFilter:Array.isArray(d.settings.homeFilter)?d.settings.homeFilter.map(String):null,totFilter:Array.isArray(d.settings.totFilter)?d.settings.totFilter.map(String):null,pieFilter:Array.isArray(d.settings.pieFilter)?d.settings.pieFilter.map(String):null,latestFilter:Array.isArray(d.settings.latestFilter)?d.settings.latestFilter.map(String):(d.settings.latestFilter===null?null:undefined),showBills:d.settings.showBills!==false,scores:(Array.isArray(d.settings.scores)?d.settings.scores:[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&+x.score>=300&&+x.score<=900).map(x=>({id:String(x.id||('s'+Math.random().toString(36).slice(2,9))),date:x.date,bureau:BUR.includes(x.bureau)?x.bureau:'Other',score:Math.round(+x.score),model:String(x.model||'').slice(0,40),savedAt:+x.savedAt||0})),debts:(Array.isArray(d.settings.debts)?d.settings.debts:[]).filter(x=>x&&x.name).map(x=>({id:String(x.id||('d'+Math.random().toString(36).slice(2,9))),name:String(x.name).slice(0,40),status:STN[x.status]?x.status:'current',statusDate:/^\d{4}-\d{2}-\d{2}$/.test(x.statusDate)?x.statusDate:null,creditor:String(x.creditor||'').slice(0,40),collector:String(x.collector||'').slice(0,60),history:(Array.isArray(x.history)?x.history:[]).filter(h=>h&&/^\d{4}-\d{2}-\d{2}$/.test(h.date)&&isFinite(+h.balance)).map(h=>({date:h.date,balance:Math.abs(+h.balance)}))})),bills:(Array.isArray(d.settings.bills)?d.settings.bills:[]).filter(b=>b&&b.name&&/^\d{4}-\d{2}-\d{2}$/.test(b.start)&&isFinite(+b.amount)).map(b=>({id:String(b.id||('b'+Math.random().toString(36).slice(2,9))),name:String(b.name).slice(0,40),amount:Math.abs(+b.amount),type:b.type==='income'?'income':'bill',freq:FREQ[b.freq]?b.freq:'monthly',start:b.start,end:/^\d{4}-\d{2}-\d{2}$/.test(b.end)?b.end:null,account:String(b.account||''),paused:!!b.paused,debtId:b.debtId?String(b.debtId):null})),jobs:(Array.isArray(d.settings.jobs)?d.settings.jobs:[]).filter(x=>x&&x.employer).map(x=>({id:String(x.id||('j'+Math.random().toString(36).slice(2,9))),employer:String(x.employer).slice(0,50),title:String(x.title||'').slice(0,50),start:/^\d{4}-\d{2}-\d{2}$/.test(x.start)?x.start:null,end:/^\d{4}-\d{2}-\d{2}$/.test(x.end)?x.end:null,pay:(Array.isArray(x.pay)?x.pay:[]).filter(p=>p&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&+p.amount>0).map(p=>({date:p.date,amount:+p.amount,per:p.per==='hour'?'hour':'year',hours:p.per==='hour'?(+p.hours>0?+p.hours:40):null}))})),paychecks:(Array.isArray(d.settings.paychecks)?d.settings.paychecks:[]).filter(c=>c&&c.id&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)).map(c=>({id:String(c.id),date:c.date,amount:Math.abs(+c.amount||0),name:String(c.name||'Paycheck').slice(0,40),src:c.src?String(c.src):null,alloc:Object.fromEntries(Object.entries(c.alloc||{}).filter(([k,v])=>isFinite(+v)&&+v>0).map(([k,v])=>[String(k),Math.abs(+v)])),sent:(Array.isArray(c.sent)?c.sent:[]).map(String)})),payGroups:(Array.isArray(d.settings.payGroups)?d.settings.payGroups:[]).filter(g=>g&&g.name&&Array.isArray(g.accounts)).map(g=>({id:String(g.id||('pg'+Math.random().toString(36).slice(2,8))),name:String(g.name).slice(0,40),accounts:g.accounts.map(String)})),payPlans:(Array.isArray(d.settings.payPlans)?d.settings.payPlans:[]).filter(p=>p&&p.name).map(p=>({id:String(p.id||('pp'+Math.random().toString(36).slice(2,8))),name:String(p.name).slice(0,40),billId:p.billId?String(p.billId):null,alloc:Object.fromEntries(Object.entries(p.alloc||{}).filter(([k,v])=>isFinite(+v)&&+v>0).map(([k,v])=>[String(k),Math.abs(+v)]))})),benefits:(Array.isArray(d.settings.benefits)?d.settings.benefits:[]).filter(b=>b&&b.name).map(b=>({id:String(b.id||('be'+Math.random().toString(36).slice(2,9))),src:b.src==='own'?'own':'work',kind:BKIND[b.kind]?b.kind:'other',name:String(b.name).slice(0,40),det:String(b.det||'').slice(0,90),amount:Math.abs(+b.amount||0),per:BPER[b.per]?b.per:'month',cov:(Array.isArray(b.cov)?b.cov:[]).slice(0,2).map(v=>({who:String(v&&v.who||'').slice(0,30),amount:Math.abs(+(v&&v.amount)||0)})),covPer:b.covPer==='month'?'month':'once',start:/^\d{4}-\d{2}-\d{2}$/.test(b.start)?b.start:null,co:String(b.co||'').slice(0,40),num:String(b.num||'').slice(0,8),ben:String(b.ben||'').slice(0,50),billId:b.billId?String(b.billId):null,note:String(b.note||'').slice(0,140)})),retire:d.settings.retire&&typeof d.settings.retire==='object'?JSON.parse(JSON.stringify(d.settings.retire)):undefined,report:d.settings.report&&d.settings.report.sec&&typeof d.settings.report.sec==='object'?{sec:Object.fromEntries(Object.entries(d.settings.report.sec).filter(([k])=>REPSEC.some(x=>x[0]===k)).map(([k,v])=>[k,!!v]))}:null,demo:false};E={};
   for(const e of ents){if(!e||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!e.balances)continue;const b={};for(const[k,v]of Object.entries(e.balances)){const n=+v;if(isFinite(n))b[String(k)]=Math.round(n*100)/100;}E[e.date]={date:e.date,savedAt:+e.savedAt||Date.now(),balances:b};}
   S._gen=newGen(g0);if(!S._gen)delete S._gen;
-  try{await store.replaceAll(old);}catch(e){bkMsg('Restored on screen, but saving failed. Try again.','err');}
+  pcHeal();try{await store.replaceAll(old);}catch(e){bkMsg('Restored on screen, but saving failed. Try again.','err');}
   bkMsg(`Restored ${S.accounts.length} accounts and ${Object.keys(E).length} entries.`,'ok');$('bkText').value='';const l=last();buildForm(l?l.balances:{});show();}
 $('bkRestore').onclick=()=>{const t=$('bkText').value.trim();if(!t){bkMsg('Paste your backup text in the box first.','err');return;}restoreFrom(t);};
 $('bkFile').onchange=async ev=>{const file=ev.target.files[0];if(!file)return;restoreFrom(await file.text());ev.target.value='';};
@@ -1652,6 +1652,30 @@ function pcList(){const t=todayKey(),from=addD(t,-14),to=addD(t,730),saved=new M
   for(const c of saved.values())if(c.date>=addD(t,-45)&&pcLive(c))out.push(c);
   return out.map(c=>({...c,name:c.name||(c.src&&(bills().find(b=>b.id===c.src)||{}).name)||'Paycheck'})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)
     .filter(c=>c.date>=t||!(c.alloc&&Object.keys(c.alloc).filter(k=>+c.alloc[k]>0).every(k=>(c.sent||[]).includes(k))));}
+// 5.7: a saved check's id is "<income id>|<payday>". When the income's date moves, that payday is gone, so the check used to
+// be listed next to a new blank one. Tie it to the payday it now belongs to, keeping its split and sent marks.
+// Returns true when something changed (the caller saves).
+let pcRen={};
+const pcKey=c=>String(c.id).split('|')[1]||'';
+const pcTied=c=>{const b=c.src&&bills().find(x=>x.id===c.src),k=pcKey(c);return !b||!k||occ({...b,paused:false},k,k).length>0;};
+function pcHeal(){let ch=false;const t=todayKey(),empty=c=>!(asum(c.alloc)>0),dist=(a,b)=>Math.abs(dayDiff(a,b));
+  for(const b0 of bills()){if(b0.type!=='income'||!b0.start)continue;const b={...b0,paused:false},once=b.freq==='once';
+    const lost=pchecks().filter(c=>c.src===b.id&&c.date&&/^\d{4}-\d{2}-\d{2}$/.test(pcKey(c))&&!pcTied(c));if(!lost.length)continue;
+    const half={weekly:3,biweekly:7,yearly:180}[b.freq]||15,pairs=[];
+    for(const c of lost){const k=pcKey(c);if(occ(b,c.date,c.date).length){pairs.push({c,d:c.date,n:-1});continue;}
+      // a repeating check that was already paid only follows a small change, so an old one never takes over the next payday
+      const paid=(c.sent||[]).length>0,w=once?(paid?15:1e5):paid||c.date<t?3:half;
+      for(const d of once?[b.start]:occ(b,addD(k,-w),addD(k,w)))if(dist(d,k)<=w)pairs.push({c,d,n:dist(d,k)});}
+    pairs.sort((x,y)=>x.n-y.n||(x.d<y.d?1:x.d>y.d?-1:0));const done=new Set();
+    for(const{c,d,n}of pairs){if(done.has(c))continue;const id=b.id+'|'+d,o=pchecks().find(x=>x.id===id),old=c.id;let keep=c;
+      if(o){// both were saved: keep the one with a split; two different splits are both kept for the person to choose
+        if(empty(o)&&(!empty(c)||n<0))keep=c;else if(n<0&&(empty(c)||stab(o.alloc)===stab(c.alloc)))keep=o;else continue;
+        keep.sent=[...new Set([...(o.sent||[]),...(c.sent||[])])];S.paychecks=pchecks().filter(x=>x!==(keep===c?o:c));}
+      const d0=c.date;if(keep===c){if(once||c.date===pcKey(c))c.date=d;c.id=id;}
+      done.add(c);pcRen[old]=id;ch=true;
+      if(pcOpen===old||(o&&pcOpen===id)){const dirty=pcDirty();pcOpen=id;pcDraft=keep;if($('pcDate').value===d0)$('pcDate').value=keep.date;$('pcTitle').textContent=`${keep.name||b.name} · ${fmtDate(keep.date)}`;
+        if(!dirty){$('pcAmt').value=keep.amount?(+keep.amount).toFixed(2):'';pcRows(keep.alloc||{},keep.sent||[]);pcBase=pcSnap();}}}}
+  return ch;}
 const autoPlan=c=>c.src?pplans().find(p=>p.billId===c.src):null;
 function pcStatus(c){const al=c.alloc||(autoPlan(c)||{}).alloc,amt=+c.amount||0;if(!al)return '<span class="warn">Not planned yet</span>';
   const a=asum(al),left=r2(amt-a),n=Object.keys(al).filter(k=>+al[k]>0),sent=n.filter(k=>(c.sent||[]).includes(k)).length;
@@ -1693,7 +1717,7 @@ let pcBase='';const pcSnap=()=>JSON.stringify([$('pcDate').value,num($('pcAmt').
 const pcDirty=()=>!!pcOpen&&!$('pcEd').hidden&&pcSnap()!==pcBase;
 function pcEdit(c){if(pcOpen&&pcOpen!==c.id&&!$('pcEd').hidden&&$('pcMvAmt').value.trim()&&!pcMvPending())return;$('pcMvAmt').value='';if(pcDirty()&&pcOpen!==c.id)pcSave(true);pcOpen=c.id;pcDraft=c;$('pcEd').hidden=false;$('pcTitle').textContent=`${c.name} · ${fmtDate(c.date)}`;$('pcDate').value=c.date;$('pcAmt').value=c.amount?(+c.amount).toFixed(2):'';
   const ap=!c.alloc&&autoPlan(c);pcRows(c.alloc||(ap&&ap.alloc)||{},c.sent||[]);pcMsg(ap?`Filled from your "${ap.name}" plan. Change anything, then Save.`:'');
-  $('pcDel').textContent=c.src?'Reset to blank':'Delete';$('pcDel').hidden=!pchecks().some(x=>x.id===c.id);
+  $('pcDel').textContent=c.src&&pcTied(c)?'Reset to blank':'Delete';$('pcDel').hidden=!pchecks().some(x=>x.id===c.id);
   const b=c.src&&bills().find(x=>x.id===c.src);$('pcAutoL').hidden=!b;if(b)$('pcAutoT').textContent=`Use it for every ${b.name} check`;$('pcAuto').checked=!!b;$('pcPlanName').value='';$('pcPlanBox').open=false;ppMsg('');ppUnask();
   pcBase=pcSnap();renderPay();requestAnimationFrame(()=>$('pcEd').scrollIntoView({behavior:'smooth',block:'start'}));}
 $('payList').addEventListener('click',ev=>{const b=ev.target.closest('[data-pc]');if(!b)return;const c=pcList().find(x=>x.id===b.dataset.pc);if(c)pcEdit(c);});
@@ -1720,15 +1744,14 @@ async function pcSave(quiet){const c=pcDraft;if(!c)return;const amt=num($('pcAmt
   if(!quiet){if(amt==null||amt<=0){pcMsg('Enter the paycheck amount.','err');return;}if(!d){pcMsg('Pick the date.','err');return;}}
   const {al,sent}=pcRead();let rec=pchecks().find(x=>x.id===c.id);if(!rec){rec={id:c.id,src:c.src||null,name:c.name};pchecks().push(rec);}
   Object.assign(rec,{date:d||c.date,amount:amt!=null?Math.abs(amt):(+c.amount||0),alloc:al,sent});
-  if(c.src&&rec.date!==c.id.split('|')[1]){/* moved payday: keep as its own check */}
-  pcDraft=rec;pcBase=pcSnap();$('pcDel').hidden=false;try{await store.saveSettings();}catch(e){}
+  pcDraft=rec;pcBase=pcSnap();pcHeal();$('pcDel').hidden=false;try{await store.saveSettings();}catch(e){}
   if(!quiet){const left=r2(rec.amount-asum(al));pcMsg(Math.abs(left)<0.005?'Saved. Every dollar has a job.':left>0?`Saved. ${f(left)} still unassigned.`:`Saved, but that's ${f(-left)} more than the check.`,Math.abs(left)<0.005?'ok':'err');}
   renderPay();}
 function pcMvPending(){if(!$('pcMvAmt').value.trim())return true;$('pcMv').onclick();return !$('pcMvAmt').value.trim();}
 $('pcSave').onclick=()=>{if(!pcMvPending())return;pcSave(false);};
 $('pcAllSent').onclick=()=>{$('pcRows').querySelectorAll('.pcr').forEach(r=>{if(num(r.querySelector('input').value))r.querySelector('.sent').setAttribute('aria-pressed','true');});pcSum();pcSave(true);pcMsg('Marked every transfer sent.','ok');};
 $('pcDel').onclick=async ev=>{const b=ev.target;if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tap again';return;}b.dataset.confirm='';
-  S.paychecks=pchecks().filter(x=>x.id!==pcOpen);try{await store.saveSettings();}catch(e){}$('pcEd').hidden=true;pcOpen=null;renderPay();};
+  S.paychecks=pchecks().filter(x=>x.id!==pcOpen);$('pcEd').hidden=true;pcOpen=null;pcHeal();try{await store.saveSettings();}catch(e){}renderPay();};
 // 5.0: a blank name uses the suggested one. "Use it for every X check" makes this check's amount and split the rule from this date on:
 // the income's amount changes (earlier checks keep the old amount), and checks already saved from this date on are updated too, except ones with transfers marked sent.
 let ppAsk='';
@@ -1872,7 +1895,7 @@ function restoreDrafts(){const now=Date.now(),fresh=d=>d&&now-(d.ts||0)<DMAX,got
       form.dataset.touched='1';sumForm();$('tkMsg').textContent=`Put back the numbers you typed for ${fmtDate(d.date)} but hadn't saved. Tap Save to keep them.`;$('tkMsg').className='msg';
       const x=cards().find(c=>c.k==='entryCard');if(x){setCol(x,false);UI.col.entryCard=false;}got.push('entry');}
     else delete DR.entry;
-    const p=DR.pc;
+    const p=DR.pc;if(p&&p.c&&pcRen[p.c.id])p.c.id=pcRen[p.c.id];
     if(fresh(p)&&p.c){const c=pcList().find(x=>x.id===p.c.id)||pchecks().find(x=>x.id===p.c.id)||p.c;pcEdit(c);
       if(p.date)$('pcDate').value=p.date;$('pcAmt').value=p.amt||'';pcRows(p.al||{},p.sent||[]);pcMsg('Put back the split you hadn\'t saved yet. Tap Save to keep it.');
       const x=cards().find(c=>c.k==='payCard');if(x){setCol(x,false);UI.col.payCard=false;}got.push('pc');}
@@ -1972,6 +1995,7 @@ async function syncNow(interactive){
       if(!form.dataset.touched){const l=last();buildForm(l?l.balances:{});}show();}
     if(!R||ms!==stab(R.settings||{})||me!==stab(R.entries||{})){const at=Math.max(Date.now(),(R&&R.at||0)+1);SY.id=await dPut(f&&f.id,{app:'money-tracker',v:1,at,settings:M.settings,entries:M.entries},interactive);}
     else if(f)SY.id=f.id;
+    if(pcHeal()){try{await store.saveSettings();}catch(e){}show();}
     delete SY.rv;delete SY.dirty;delete SY.force;SY.last=Date.now();SY.err='';SY.paused=false;if(!DA())SY.web=1;
   }catch(e){SY.err=(e&&e.code)||'failed';}
   finally{sySave();syBusy=false;syUI();if(syAgain){syAgain=false;setTimeout(()=>syncNow(false),400);}}}
@@ -2025,6 +2049,7 @@ async function boot(){
     const de=store.delEntry,ra=store.replaceAll;
     store.delEntry=async(d,...a)=>{if(!S.demo){S._del={...(S._del||{}),[d]:nowT()};}return de.call(store,d,...a);};
     store.replaceAll=async(...a)=>{SNAP=snapOf(S);return ra.apply(store,a);};}
+  if(pcHeal())try{await store.saveSettings();}catch(e){}
   if(S.ui)applyUI();else uiSave();
   const l=last();buildForm(l?l.balances:{});show();restoreDrafts();syUI();if(SY.on&&webDrive())gisLoad().catch(()=>{});if(SY.on)setTimeout(()=>syncNow(false),600);
 }
